@@ -14,6 +14,7 @@ pub fn initialization_script() -> String {
       position: fixed; top: 0; left: 0; right: 0; height: {h}px;
       app-region: drag; -webkit-app-region: drag;
       z-index: 2147483646; background: transparent;
+      pointer-events: none;
     }}
     #__shell_controls {{
       position: fixed; top: 14px; left: 16px;
@@ -60,8 +61,13 @@ pub fn initialization_script() -> String {
   toast.id = '__shell_toast';
   document.documentElement.appendChild(toast);
 
+  // 用 mousemove 在 document 上监听（拖动区 pointer-events:none 后能收到）
   document.addEventListener('mousemove', function (e) {{
     box.classList.toggle('visible', e.clientX < 160 && e.clientY < 60);
+  }});
+  // 兜底：鼠标进入窗口顶部时也显示
+  document.addEventListener('mouseover', function (e) {{
+    if (e.clientY < 60 && e.clientX < 160) box.classList.add('visible');
   }});
 
   window.__shell_toast = function (msg) {{
