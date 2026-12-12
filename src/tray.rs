@@ -3,7 +3,7 @@ use crate::error::AppError;
 use tao::event_loop::EventLoopProxy;
 use tray_icon::{
     menu::{Menu, MenuEvent, MenuItem},
-    TrayIcon, TrayIconBuilder,
+    MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent,
 };
 
 pub struct Tray {
@@ -38,14 +38,14 @@ pub fn create(proxy: EventLoopProxy<UserEvent>) -> Result<Tray, AppError> {
         .with_menu_on_left_click(false);
 
     match load_icon() {
-        Ok(icon) => {
-                    builder = builder.with_icon(icon);
-        }
+        Ok(icon) => builder = builder.with_icon(icon),
         Err(e) => eprintln!("[amrs-tray] 图标加载失败: {e}"),
     }
 
     let icon = builder.build().map_err(|e| AppError::Tray(e.to_string()))?;
 
+    // 菜单项点击
+    let proxy_menu = proxy.clone();
     MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |event: MenuEvent| {
         let cmd = if event.id == show_id {
             TrayCmd::Show
@@ -56,8 +56,21 @@ pub fn create(proxy: EventLoopProxy<UserEvent>) -> Result<Tray, AppError> {
         } else {
             return;
         };
-        let _ = proxy.send_event(UserEvent::Tray(cmd));
+        let _ = proxy_menu.send_event(UserEvent::Tray(cmd));
     })));
+
+    // 左键单击托盘图标 = 切换显示/隐藏。
+    // 这是「缩到托盘」播放器的核心交互，缺了它用户只能右键→菜单→显示。
+    TrayIconEvent::set_event_handler(Some(move |event: TrayIconEvent| {
+        if let TrayIconEvent::Click {
+            button: MouseButton::Left,
+            button_state: MouseButtonState::Up,
+            ..
+        } = event
+        {
+            let _ = proxy.send_event(UserEvent::Tray(TrayCmd::Toggle));
+        }
+    }));
 
     Ok(Tray { icon })
 }

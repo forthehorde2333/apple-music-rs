@@ -77,38 +77,44 @@ pub fn install_resize_hittest(window: &Window) {
         _data: usize,
     ) -> LRESULT {
         if msg == WM_NCHITTEST {
-            let mut rect: windows_sys::Win32::Foundation::RECT = std::mem::zeroed();
-            if GetClientRect(hwnd, &mut rect) != 0 {
-                let w = rect.right - rect.left;
-                let h = rect.bottom - rect.top;
-                // lParam 是屏幕坐标，转成客户区坐标
-                let sx = (lparam & 0xFFFF) as i16 as i32;
-                let sy = ((lparam >> 16) & 0xFFFF) as i16 as i32;
-                let mut pt = windows_sys::Win32::Foundation::POINT { x: sx, y: sy };
-                if windows_sys::Win32::Graphics::Gdi::ScreenToClient(hwnd, &mut pt) != 0 {
-                    if let Some(edge) = hit_test_edge(pt.x, pt.y, w, h, RESIZE_BORDER) {
-                        let code = match edge {
-                            ResizeEdge::Left => HTLEFT,
-                            ResizeEdge::Right => HTRIGHT,
-                            ResizeEdge::Top => HTTOP,
-                            ResizeEdge::Bottom => HTBOTTOM,
-                            ResizeEdge::TopLeft => HTTOPLEFT,
-                            ResizeEdge::TopRight => HTTOPRIGHT,
-                            ResizeEdge::BottomLeft => HTBOTTOMLEFT,
-                            ResizeEdge::BottomRight => HTBOTTOMRIGHT,
-                        };
-                        return code as LRESULT;
+            // 先让原始窗口过程决定，只在它给出 HTCLIENT（客户区）时才考虑改写成缩放边。
+            // 无条件返回 HTCLIENT 会抹掉 WS_THICKFRAME 的原生命中，
+            // 也会让系统默认的边框/标题栏行为失效。
+            let base = DefSubclassProc(hwnd, msg, wparam, lparam);
+            if base == HTCLIENT as LRESULT {
+                let mut rect: windows_sys::Win32::Foundation::RECT = std::mem::zeroed();
+                if GetClientRect(hwnd, &mut rect) != 0 {
+                    let w = rect.right - rect.left;
+                    let h = rect.bottom - rect.top;
+                    // lParam 是屏幕坐标，转成客户区坐标
+                    let sx = (lparam & 0xFFFF) as i16 as i32;
+                    let sy = ((lparam >> 16) & 0xFFFF) as i16 as i32;
+                    let mut pt = windows_sys::Win32::Foundation::POINT { x: sx, y: sy };
+                    if windows_sys::Win32::Graphics::Gdi::ScreenToClient(hwnd, &mut pt) != 0 {
+                        if let Some(edge) = hit_test_edge(pt.x, pt.y, w, h, RESIZE_BORDER) {
+                            return match edge {
+                                ResizeEdge::Left => HTLEFT,
+                                ResizeEdge::Right => HTRIGHT,
+                                ResizeEdge::Top => HTTOP,
+                                ResizeEdge::Bottom => HTBOTTOM,
+                                ResizeEdge::TopLeft => HTTOPLEFT,
+                                ResizeEdge::TopRight => HTTOPRIGHT,
+                                ResizeEdge::BottomLeft => HTBOTTOMLEFT,
+                                ResizeEdge::BottomRight => HTBOTTOMRIGHT,
+                            } as LRESULT;
+                        }
                     }
-                    return HTCLIENT as LRESULT;
                 }
             }
+            return base;
         }
         DefSubclassProc(hwnd, msg, wparam, lparam)
     }
 
     let hwnd = window.hwnd() as HWND;
-    unsafe {
-        SetWindowSubclass(hwnd, Some(subclass_proc), 0x414D_5253, 0);
+    let ok = unsafe { SetWindowSubclass(hwnd, Some(subclass_proc), 0x414D_5253, 0) };
+    if ok == 0 {
+        eprintln!("[amrs] 警告：SetWindowSubclass 失败，窗口边缘将无法缩放");
     }
 }
 

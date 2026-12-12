@@ -1,0 +1,30 @@
+      html { padding-top: __H__px !important; box-sizing: border-box; }
+      #__shell_drag_region {
+        position: fixed; top: 0; left: 0; right: 0; height: __H__px;
+        app-region: drag; -webkit-app-region: drag;
+        z-index: 2147483646; background: transparent;
+      }
+      #__shell_controls {
+        position: fixed; top: __CTOP__px; left: __CLEFT__px;
+        display: flex; gap: __GAP__px;
+        app-region: no-drag; -webkit-app-region: no-drag;
+        z-index: 2147483647;
+        opacity: 0; visibility: hidden; pointer-events: none;
+        transition: opacity 160ms ease, visibility 160ms ease;
+      }
+      #__shell_controls.visible {
+        opacity: 1; visibility: visible; pointer-events: auto;
+      }
+      #__shell_controls button {
+        width: __SIZE__px; height: __SIZE__px; border-radius: 50%;
+        border: none; padding: 0; cursor: pointer;
+      }
+      .__shell-close { background: #ff5f57; }
+      .__shell-min   { background: #febc2e; }
+      .__shell-max   { background: #28c840; }
+      #__shell_toast {
+        position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+        background: rgba(30,30,30,.95); color: #fff; padding: 10px 16px;
+        border-radius: 8px; font: 13px system-ui; display: none;
+        z-index: 2147483647; max-width: 80vw;
+      }

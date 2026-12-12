@@ -1,84 +1,30 @@
 pub const DRAG_REGION_HEIGHT: u32 = 40;
 
+/// 红绿灯按钮的尺寸与位置，与注入的 CSS 保持同步。
+pub const CONTROLS_LEFT: u32 = 16;
+pub const CONTROLS_TOP: u32 = 14;
+pub const BUTTON_SIZE: u32 = 12;
+pub const BUTTON_GAP: u32 = 8;
+
+/// 注入用的 JS。
+///
+/// 关键约束：这段脚本由 `AddScriptToExecuteOnDocumentCreated` 在**文档创建瞬间**执行，
+/// 此时 `document.documentElement` 仍是 null（实测 hasDocEl:false / readyState:"loading"），
+/// 直接 appendChild 会抛异常，整个脚本静默失败。
+/// 因此所有 DOM 操作包进 `DOMContentLoaded`，并对 documentElement 做空值防御。
 pub fn initialization_script() -> String {
-    format!(
-        r#"
-(function () {{
-  if (document.getElementById('__shell_controls')) return;
+    let css = include_str!("shell.css")
+        .replace("__H__", &DRAG_REGION_HEIGHT.to_string())
+        .replace("__CTOP__", &CONTROLS_TOP.to_string())
+        .replace("__CLEFT__", &CONTROLS_LEFT.to_string())
+        .replace("__GAP__", &BUTTON_GAP.to_string())
+        .replace("__SIZE__", &BUTTON_SIZE.to_string());
 
-  var style = document.createElement('style');
-  style.id = '__shell_style';
-  style.textContent = `
-    html {{ padding-top: {h}px !important; box-sizing: border-box; }}
-    #__shell_drag_region {{
-      position: fixed; top: 0; left: 0; right: 0; height: {h}px;
-      app-region: drag; -webkit-app-region: drag;
-      z-index: 2147483646; background: transparent;
-    }}
-    #__shell_controls {{
-      position: fixed; top: 14px; left: 16px;
-      display: flex; gap: 8px;
-      app-region: no-drag; -webkit-app-region: no-drag;
-      z-index: 2147483647;
-      opacity: 0; transition: opacity 160ms ease;
-      pointer-events: auto;
-    }}
-    #__shell_controls.visible {{ opacity: 1; }}
-    #__shell_controls button {{
-      width: 12px; height: 12px; border-radius: 50%;
-      border: none; padding: 0; cursor: pointer;
-    }}
-    .__shell-close {{ background: #ff5f57; }}
-    .__shell-min   {{ background: #febc2e; }}
-    .__shell-max   {{ background: #28c840; }}
-    #__shell_toast {{
-      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
-      background: rgba(30,30,30,.95); color: #fff; padding: 10px 16px;
-      border-radius: 8px; font: 13px system-ui; display: none;
-      z-index: 2147483647; max-width: 80vw;
-    }}
-  `;
-  document.documentElement.appendChild(style);
-
-  var drag = document.createElement('div');
-  drag.id = '__shell_drag_region';
-  document.documentElement.appendChild(drag);
-
-  var box = document.createElement('div');
-  box.id = '__shell_controls';
-  ['close', 'min', 'max'].forEach(function (k) {{
-    var b = document.createElement('button');
-    b.className = '__shell-' + k;
-    b.setAttribute('aria-label', k);
-    b.addEventListener('click', function () {{
-      window.ipc.postMessage(JSON.stringify({{ cmd: k }}));
-    }});
-    box.appendChild(b);
-  }});
-  document.documentElement.appendChild(box);
-
-  var toast = document.createElement('div');
-  toast.id = '__shell_toast';
-  document.documentElement.appendChild(toast);
-
-  // 用 mousemove 在 document 上监听（拖动区 pointer-events:none 后能收到）
-  document.addEventListener('mousemove', function (e) {{
-    box.classList.toggle('visible', e.clientX < 160 && e.clientY < 60);
-  }});
-  // 兜底：鼠标进入窗口顶部时也显示
-  document.addEventListener('mouseover', function (e) {{
-    if (e.clientY < 60 && e.clientX < 160) box.classList.add('visible');
-  }});
-
-  window.__shell_toast = function (msg) {{
-    toast.textContent = msg;
-    toast.style.display = 'block';
-    setTimeout(function () {{ toast.style.display = 'none'; }}, 6000);
-  }};
-}})();
-"#,
-        h = DRAG_REGION_HEIGHT
-    )
+    let hot_w = CONTROLS_LEFT + 3 * BUTTON_SIZE + 2 * BUTTON_GAP + 8;
+    include_str!("shell.js")
+        .replace("__CSS__", &css)
+        .replace("__HOTW__", &hot_w.to_string())
+        .replace("__H__", &DRAG_REGION_HEIGHT.to_string())
 }
 
 #[cfg(test)]
@@ -114,5 +60,30 @@ mod tests {
         let s = initialization_script();
         assert!(s.contains("app-region: drag"), "拖动区必须用 app-region");
         assert!(s.contains("app-region: no-drag"), "按钮必须 no-drag");
+    }
+
+    /// 回归：脚本必须等 DOM 就绪。曾因 appendChild 到 null 导致注入静默失败。
+    #[test]
+    fn script_waits_for_dom_ready() {
+        let s = initialization_script();
+        assert!(s.contains("DOMContentLoaded"), "必须等 DOMContentLoaded");
+        assert!(s.contains("if (!root) return;"), "必须防御 documentElement 为 null");
+    }
+
+    /// 回归：不可见的红绿灯不能吃点击，否则想拖窗口会误触。
+    #[test]
+    fn hidden_controls_do_not_catch_clicks() {
+        let s = initialization_script();
+        assert!(s.contains("pointer-events: none"), "隐藏时必须 pointer-events:none");
+        assert!(s.contains("visibility: hidden"), "隐藏时用 visibility");
+    }
+
+    /// 占位符必须全部被替换掉。
+    #[test]
+    fn no_placeholder_left() {
+        let s = initialization_script();
+        for p in ["__CSS__", "__HOTW__", "__CTOP__", "__CLEFT__", "__GAP__", "__SIZE__"] {
+            assert!(!s.contains(p), "占位符 {p} 未被替换");
+        }
     }
 }

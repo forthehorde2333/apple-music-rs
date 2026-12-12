@@ -1,0 +1,7 @@
+下载 rustup-init（rsproxy）
+下载完成: 12.2 MB
+静默安装（default toolchain msvc，不修改 PATH 由 -y 处理）
+退出码: 0
+=== 验证 ===
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+rustc 1.100.1 (20ddd0171 2026-11-25)

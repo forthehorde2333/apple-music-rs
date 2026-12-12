@@ -10,6 +10,8 @@ pub enum WindowCmd {
 pub enum TrayCmd {
     Show,
     Hide,
+    /// 左键点托盘：在显示与隐藏之间切换
+    Toggle,
     Quit,
 }
 
@@ -17,6 +19,8 @@ pub enum TrayCmd {
 pub enum UserEvent {
     Window(WindowCmd),
     Tray(TrayCmd),
+    /// 页面加载完成，请求注入自有 UI
+    Inject,
 }
 #[cfg(windows)]
 use tao::platform::windows::WindowExtWindows;
