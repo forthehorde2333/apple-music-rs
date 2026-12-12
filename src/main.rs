@@ -16,7 +16,40 @@ use tao::event_loop::{ControlFlow, EventLoopBuilder};
 /// 所以在这些时间点主动 evaluate_script 注入自有 UI。
 const INJECT_SCHEDULE_SECS: [u64; 3] = [3, 12, 25];
 
+/// 单实例锁。用命名互斥体（CreateMutexW）而不是文件锁：
+/// 文件锁在进程崩溃后会留下残留，互斥体随进程结束自动释放。
+#[cfg(windows)]
+fn acquire_single_instance() -> Option<isize> {
+    use windows_sys::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
+    use windows_sys::Win32::System::Threading::CreateMutexW;
+    let name: Vec<u16> = "Global\\apple-music-rs-single-instance\0".encode_utf16().collect();
+    let handle = unsafe { CreateMutexW(std::ptr::null(), 0, name.as_ptr()) };
+    if handle.is_null() {
+        return None;
+    }
+    let err = unsafe { GetLastError() };
+    if err == ERROR_ALREADY_EXISTS {
+        None
+    } else {
+        Some(handle as isize)
+    }
+}
+
+#[cfg(not(windows))]
+fn acquire_single_instance() -> Option<isize> {
+    Some(0)
+}
+
 fn main() {
+    // 已有实例在跑：直接退出（不做窗口激活，见 README 已知限制）
+    let _lock = match acquire_single_instance() {
+        Some(h) => h,
+        None => {
+            eprintln!("Apple Music 已在运行。");
+            std::process::exit(0);
+        }
+    };
+
     if let Err(e) = run() {
         eprintln!("{e}");
         std::process::exit(1);
