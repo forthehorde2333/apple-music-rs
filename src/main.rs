@@ -3,6 +3,7 @@ mod error;
 mod inject;
 mod ipc;
 mod paths;
+mod tray;
 mod webview;
 mod window;
 
@@ -30,6 +31,9 @@ fn run() -> Result<(), error::AppError> {
     let proxy = event_loop.create_proxy();
     let window = window::create(&event_loop)?;
     window::install_resize_hittest(&window);
+
+    // 托盘必须在事件循环线程创建，且活到进程结束
+    let _tray = tray::create(proxy.clone())?;
     let webview = webview::create(&window, &data, proxy)?;
 
     let start = Instant::now();
@@ -41,6 +45,14 @@ fn run() -> Result<(), error::AppError> {
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => {
                 *control_flow = ControlFlow::Exit;
             }
+            Event::UserEvent(app::UserEvent::Tray(cmd)) => match cmd {
+                app::TrayCmd::Show => {
+                    window.set_visible(true);
+                    window.set_focus();
+                }
+                app::TrayCmd::Hide => window.set_visible(false),
+                app::TrayCmd::Quit => *control_flow = ControlFlow::Exit,
+            },
             Event::UserEvent(app::UserEvent::Window(cmd)) => match cmd {
                 app::WindowCmd::Close => *control_flow = ControlFlow::Exit,
                 app::WindowCmd::Minimize => window.set_minimized(true),

@@ -6,7 +6,15 @@ pub enum WindowCmd {
     Drag,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub enum TrayCmd {
+    Show,
+    Hide,
+    Quit,
+}
+
 #[derive(Debug)]
 pub enum UserEvent {
     Window(WindowCmd),
+    Tray(TrayCmd),
 }
