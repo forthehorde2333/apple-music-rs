@@ -37,10 +37,11 @@ data\          ← WebView2 的用户数据（cookie、缓存、Local Storage）
 
 ## 已知限制
 
-1. **单实例**：第二次启动会直接退出，**不会**激活已有窗口。要做窗口激活需要 `FindWindowW` + `SetForegroundWindow`，当前没做。
+1. **单实例**：第二次启动会静默退出，**不会**激活已有窗口。要做窗口激活需要 `FindWindowW` + `SetForegroundWindow`，当前没做。
 2. **任务栏媒体浮层的应用名**显示成「Microsoft Edge WebView2」而不是「Apple Music」。这是 WebView2 的固定行为，改不了。
 3. **Widevine 依赖系统 WebView2 运行时**。运行时更新可能影响 DRM，出问题先检查运行时版本。
-4. **导航白名单**：只允许 Apple 域名。点开外部链接会被拦下（不跳浏览器）。
+4. **导航白名单**：只允许 Apple 域名（`music.apple.com` / `idmsa.apple.com` / `authorize.music.apple.com` / `account.apple.com` / `appleid.apple.com`），按解析后的 host **精确匹配**，防 `music.apple.com.evil.com` 这类前缀绕过。点开外部链接会被拦下（不跳浏览器）。
+5. **IPC 来源校验**：wry 在 Windows 上把注入脚本作用于所有 subframe，所以 IPC 消息会校验来源 host 是否属于 Apple 主域。
 
 ## Widevine 排查顺序
 
@@ -65,7 +66,9 @@ src/
   app.rs       UserEvent / WindowCmd / TrayCmd / HideMode / hide / show
   window.rs    无边框窗口创建、缩放边缘命中（父窗口子类化）
   webview.rs   WebView2 创建、IPC 注册、导航白名单、toast、DOM 探针
-  inject.rs    注入的 CSS + JS（红绿灯、拖动区、提示条）
+  inject.rs    注入脚本组装（读 shell.js / shell.css，替换占位符）
+  shell.js     注入的 JS（红绿灯、拖动区、toast）
+  shell.css    注入的 CSS
   ipc.rs       IPC 消息解析（JSON → IpcCommand）
   tray.rs      托盘图标与菜单
   paths.rs     exe 目录、data 目录、可写性检查
@@ -74,7 +77,9 @@ src/
 
 ### 关键实现细节
 
-**注入不用 `with_initialization_script`**。wry 0.58.2 里它对远程 URL 无效（内部是异步注册 `AddScriptToExecuteOnDocumentCreated`，同步 `Navigate` 先跑了）。改成事件循环定时器在 3s / 12s / 25s 主动 `evaluate_script`。
+**注入脚本必须等 DOM 就绪**。`AddScriptToExecuteOnDocumentCreated` 在**文档创建瞬间**执行，此时 `document.documentElement` 还是 `null`（实测 `hasDocEl:false`、`readyState:"loading"`），直接 `appendChild` 会抛异常、整个脚本静默失败。所以 `shell.js` 的全部 DOM 操作包在 `DOMContentLoaded` 里，并对 `documentElement` 做空值防御。
+
+注入时机由 `with_on_page_load_handler(PageLoadEvent::Finished)` 驱动：每次导航加载完成发一个 `UserEvent::Inject` 回事件循环，主线程再 `evaluate_script`。脚本幂等，重复注入无副作用。这样登录跳转、Apple 改版跳转后的整页导航也能覆盖到。
 
 **缩放靠父窗口子类化**。tao 的 `WM_NCHITTEST` 处理被 WebView2 子窗口挡住，所以在父窗口 `SetWindowSubclass` 补一层，命中边缘时返回 `HTLEFT` 等。
 

@@ -332,3 +332,74 @@ b362cae chore: scaffold rust project with wry and tao
 | Task 8 | ✅ 完成（播放待人工）| 1288a57 | 19 passed |
 | Task 9 | ✅ 完成 | 9853652 | 23 passed |
 | Task 10 | ✅ 完成 | 3427222 | 0.55MB/696行/23测试 |
+
+---
+
+## 代码审查后的修复（2026-12-12 下午）
+
+reviewer 子代理做了整分支审查，报出 13 条 Important。全部已修，32 个测试通过，零警告。
+
+### Ruling 26：Ruling 15 的根因判断是错的，定时器方案已删除
+
+**审查者的判断正确，我的根因分析错了。** 我之前认为 `AddScriptToExecuteOnDocumentCreated` 是异步的、`Navigate` 先跑导致错过首次文档。实测证明不是。
+
+探针证据（`docs/reports/probe-docel.log`）：
+```
+[probe] [{"t":"init","hasDocEl":false,"hasBody":false,"ready":"loading","url":"https://music.apple.com/cn/new"}]
+```
+
+**真正原因**：脚本确实执行了，但执行时 `document.documentElement` 是 **null**（`hasDocEl: false`，`readyState: "loading"`），`appendChild` 抛异常，整个脚本静默失败。wry 的 `wait_for_async_operation` 内部 `wait_with_pump` 是同步泵消息循环等待的，注册确实在 `Navigate` 之前完成。
+
+**修法**：把注入体包进 `DOMContentLoaded`（`document.readyState === 'loading'` 时挂监听，否则直接执行），并对 `document.documentElement` 做空值防御。
+
+**连带删除**：整个 `INJECT_SCHEDULE_SECS = [3, 12, 25]` 定时器和 `ControlFlow::WaitUntil(200ms)` 轮询全部删掉。改用 `with_on_page_load_handler(PageLoadEvent::Finished)` 发 `UserEvent::Inject` 回主线程注入。事件循环回到 `ControlFlow::Wait`，空闲时不再每 200ms 唤醒。
+
+**收益**：①25 秒后的导航（登录跳转、Apple 改版）不再丢失注入；②首次渲染到注入之间的 3 秒视觉跳动消失；③CPU 空闲时不再被轮询唤醒。
+
+### 其他 Important 修复
+
+| 问题 | 修法 |
+|---|---|
+| 红点直接退出进程（与 Q26 冲突）| `WindowCmd::Close => app::hide(&window)`，退出只留托盘菜单 |
+| 导航白名单前缀匹配可被 `music.apple.com.evil.com` 绕过 | `url::Url::parse` 后精确比较 `host_str()`，加 `rejects_lookalike_hosts` 测试 |
+| IPC 无来源校验（wry 在 Windows 注入所有 subframe）| `is_trusted_ipc_origin(&req.uri().to_string())` 校验 |
+| `WebView2RuntimeMissing` 是死代码 | 加 `error::webview2_runtime_version()` 查注册表 `EdgeUpdate\Clients\{F3017226-...}\pv`，`main` 里先检查 |
+| 所有错误只 `eprintln!`，双击启动看不到 | 加 `error::show_error_dialog()` 用 `MessageBoxW` |
+| release 版 PE `subsystem = 3`，带黑控制台 | 加 `#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]` |
+| `opacity:0` 的红绿灯仍吃点击，误触退出 | 加 `visibility: hidden; pointer-events: none`，`.visible` 时恢复 |
+| 淡入热区 160×60 与按钮实际区域不符 | 热区按 `CONTROLS_LEFT + 3*BUTTON_SIZE + 2*BUTTON_GAP + 8` 算 |
+| 子类化无条件 `return HTCLIENT`，抹掉原生命中 | 先调 `DefSubclassProc`，只在结果是 `HTCLIENT` 时改写 |
+| `SetWindowSubclass` 返回值未检查 | 检查并在失败时 `eprintln!` |
+| 托盘左键无响应（核心交互缺失）| 加 `TrayIconEvent::set_event_handler` + `TrayCmd::Toggle` |
+| mutex 创建失败被当成「已在运行」| 返回 `Result<Option<isize>, AppError>`，区分三种情况 |
+| 最小化后托盘 Show 无法恢复 | `app::show` 里先 `set_minimized(false)` |
+
+### 新增测试（从 23 → 32）
+
+- `script_waits_for_dom_ready`：钉住 `DOMContentLoaded` 和 `if (!root) return;`
+- `hidden_controls_do_not_catch_clicks`：钉住 `pointer-events: none` / `visibility: hidden`
+- `no_placeholder_left`：占位符必须全部替换
+- `rejects_lookalike_hosts`：`music.apple.com.evil.com` 必须被拒
+- `rejects_non_https`、`allows_about_blank`、`rejects_untrusted_ipc_origin`
+- `escapes_line_separators`：U+2028/U+2029
+
+### 结构调整
+
+注入脚本从 Rust 的 `format!` 字符串拆成 `src/shell.js` + `src/shell.css`，用 `include_str!` 内嵌 + 占位符替换。好处：JS/CSS 有语法高亮、可被 `node --check` 验证、Rust 侧不再被反引号困扰。
+
+### 最终数据
+
+| 指标 | 值 |
+|---|---|
+| 测试 | 32 passed |
+| 警告 | 0 |
+| release exe | 0.72 MB |
+| 代码行数 | 966（含 shell.js/css）|
+
+### 仍未验证（需人工）
+
+1. 播歌时点关闭，歌是否继续放（Ruling 24 证据不足，当时没在播歌）
+2. 登录态关闭重开是否保留
+3. 托盘左键切换、右键菜单三项
+4. 媒体键（SMTC）
+5. 真实点击红绿灯的三个按钮
