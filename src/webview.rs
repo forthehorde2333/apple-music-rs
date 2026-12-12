@@ -39,6 +39,21 @@ pub fn create(
 
 /// 页面加载完成后调用，注入自有 UI。
 /// 由 main.rs 的事件循环在合适时机调用（见 ledger Ruling 12）。
+/// 调试用：读取 Apple Music 的播放状态。
+pub fn probe_playback(webview: &WebView) {
+    let probe = r#"(function(){
+      try {
+        var ms = navigator.mediaSession;
+        var state = ms ? (ms.playbackState || 'none') : 'no-mediasession';
+        var audioCount = document.querySelectorAll('audio,video').length;
+        return JSON.stringify({ mediaSession: state, mediaElements: audioCount, visibility: document.visibilityState });
+      } catch(e) { return JSON.stringify({ error: String(e) }); }
+    })()"#;
+    let _ = webview.evaluate_script_with_callback(probe, |r| {
+        eprintln!("[amrs-play] {r}");
+    });
+}
+
 pub fn inject_ui(webview: &WebView) {
     let _ = webview.evaluate_script(&inject::initialization_script());
 }

@@ -18,3 +18,42 @@ pub enum UserEvent {
     Window(WindowCmd),
     Tray(TrayCmd),
 }
+#[cfg(windows)]
+use tao::platform::windows::WindowExtWindows;
+
+/// 隐藏方式。
+///
+/// - `Invisible`：`set_visible(false)`。Electron 下不停音频，但 WebView2 可能被 Chromium
+///   强节流导致 play() 不 resolve（见设计文档「托盘隐藏的播放风险」）。
+/// - `Offscreen`：保持 visible 但移到屏幕外，绕过节流。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HideMode {
+    Invisible,
+    Offscreen,
+}
+
+/// 实测后选定。默认先用 Invisible，若停播改为 Offscreen（Q38）。
+pub const HIDE_MODE: HideMode = HideMode::Invisible;
+
+const OFFSCREEN_POS: (i32, i32) = (-32000, -32000);
+
+pub fn hide(window: &tao::window::Window) {
+    match HIDE_MODE {
+        HideMode::Invisible => window.set_visible(false),
+        HideMode::Offscreen => {
+            window.set_skip_taskbar(true);
+            window.set_outer_position(tao::dpi::PhysicalPosition::new(OFFSCREEN_POS.0, OFFSCREEN_POS.1));
+        }
+    }
+}
+
+pub fn show(window: &tao::window::Window) {
+    match HIDE_MODE {
+        HideMode::Invisible => window.set_visible(true),
+        HideMode::Offscreen => {
+            window.set_skip_taskbar(false);
+            window.set_outer_position(tao::dpi::PhysicalPosition::new(100, 100));
+        }
+    }
+    window.set_focus();
+}

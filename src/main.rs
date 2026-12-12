@@ -43,14 +43,12 @@ fn run() -> Result<(), error::AppError> {
         *control_flow = ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(200));
         match event {
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => {
-                *control_flow = ControlFlow::Exit;
+                // 关窗口缩到托盘，歌继续放（目标 3）
+                app::hide(&window);
             }
             Event::UserEvent(app::UserEvent::Tray(cmd)) => match cmd {
-                app::TrayCmd::Show => {
-                    window.set_visible(true);
-                    window.set_focus();
-                }
-                app::TrayCmd::Hide => window.set_visible(false),
+                app::TrayCmd::Show => app::show(&window),
+                app::TrayCmd::Hide => app::hide(&window),
                 app::TrayCmd::Quit => *control_flow = ControlFlow::Exit,
             },
             Event::UserEvent(app::UserEvent::Window(cmd)) => match cmd {
