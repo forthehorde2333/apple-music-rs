@@ -27,6 +27,7 @@ use tao::platform::windows::WindowExtWindows;
 ///   强节流导致 play() 不 resolve（见设计文档「托盘隐藏的播放风险」）。
 /// - `Offscreen`：保持 visible 但移到屏幕外，绕过节流。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code)]
 pub enum HideMode {
     Invisible,
     Offscreen,
@@ -41,7 +42,7 @@ pub fn hide(window: &tao::window::Window) {
     match HIDE_MODE {
         HideMode::Invisible => window.set_visible(false),
         HideMode::Offscreen => {
-            window.set_skip_taskbar(true);
+            let _ = window.set_skip_taskbar(true);
             window.set_outer_position(tao::dpi::PhysicalPosition::new(OFFSCREEN_POS.0, OFFSCREEN_POS.1));
         }
     }
@@ -51,7 +52,7 @@ pub fn show(window: &tao::window::Window) {
     match HIDE_MODE {
         HideMode::Invisible => window.set_visible(true),
         HideMode::Offscreen => {
-            window.set_skip_taskbar(false);
+            let _ = window.set_skip_taskbar(false);
             window.set_outer_position(tao::dpi::PhysicalPosition::new(100, 100));
         }
     }

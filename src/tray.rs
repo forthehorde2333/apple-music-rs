@@ -7,6 +7,8 @@ use tray_icon::{
 };
 
 pub struct Tray {
+    /// 持有 TrayIcon 保证它不被 drop——drop 掉图标就消失了。
+    #[allow(dead_code)]
     pub icon: TrayIcon,
 }
 

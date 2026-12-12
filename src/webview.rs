@@ -51,21 +51,6 @@ pub fn create(
 
 /// 页面加载完成后调用，注入自有 UI。
 /// 由 main.rs 的事件循环在合适时机调用（见 ledger Ruling 12）。
-/// 调试用：读取 Apple Music 的播放状态。
-pub fn probe_playback(webview: &WebView) {
-    let probe = r#"(function(){
-      try {
-        var ms = navigator.mediaSession;
-        var state = ms ? (ms.playbackState || 'none') : 'no-mediasession';
-        var audioCount = document.querySelectorAll('audio,video').length;
-        return JSON.stringify({ mediaSession: state, mediaElements: audioCount, visibility: document.visibilityState });
-      } catch(e) { return JSON.stringify({ error: String(e) }); }
-    })()"#;
-    let _ = webview.evaluate_script_with_callback(probe, |r| {
-        eprintln!("[amrs-play] {r}");
-    });
-}
-
 /// 转义要嵌进 JS 单引号字符串的文本。
 /// 顺序重要：先转义反斜杠，再转义引号和换行。
 pub fn escape_js_string(s: &str) -> String {
@@ -75,6 +60,7 @@ pub fn escape_js_string(s: &str) -> String {
         .replace('\r', "\\r")
 }
 
+#[allow(dead_code)]
 /// 在页面底部弹一条提示（调用注入的 `window.__shell_toast`）。
 pub fn show_toast(webview: &WebView, msg: &str) {
     let escaped = escape_js_string(msg);
@@ -84,27 +70,6 @@ pub fn show_toast(webview: &WebView, msg: &str) {
 
 pub fn inject_ui(webview: &WebView) {
     let _ = webview.evaluate_script(&inject::initialization_script());
-}
-
-/// 调试用：读取注入元素的真实计算样式。
-pub fn probe_styles(webview: &WebView) {
-    let probe = r#"(function(){
-      var d = document.getElementById('__shell_drag_region');
-      var c = document.getElementById('__shell_controls');
-      return JSON.stringify({
-        dragExists: !!d,
-        dragAppRegion: d ? getComputedStyle(d).getPropertyValue('app-region') : 'NA',
-        dragWebkitAppRegion: d ? getComputedStyle(d).getPropertyValue('-webkit-app-region') : 'NA',
-        dragHeight: d ? getComputedStyle(d).height : 'NA',
-        dragPointerEvents: d ? getComputedStyle(d).pointerEvents : 'NA',
-        dragZIndex: d ? getComputedStyle(d).zIndex : 'NA',
-        ctrlExists: !!c,
-        htmlPaddingTop: getComputedStyle(document.documentElement).paddingTop
-      });
-    })()"#;
-    let _ = webview.evaluate_script_with_callback(probe, |r| {
-        eprintln!("[amrs-style] {r}");
-    });
 }
 #[cfg(test)]
 mod tests {

@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+#[allow(dead_code)]
 #[derive(Debug)]
 pub enum AppError {
     DataDirNotWritable { path: PathBuf, source: std::io::Error },
