@@ -22,10 +22,14 @@ const INJECT_SCHEDULE_SECS: [u64; 3] = [3, 12, 25];
 fn acquire_single_instance() -> Option<isize> {
     use windows_sys::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
     use windows_sys::Win32::System::Threading::CreateMutexW;
-    let name: Vec<u16> = "Global\\apple-music-rs-single-instance\0".encode_utf16().collect();
+    // 用 Local\ 而不是 Global\：Global 命名空间需要 SeCreateGlobalPrivilege，
+    // 普通用户创建失败会返回 NULL，被误判成「已有实例」。Local 是每会话隔离，
+    // 对本场景（同一用户同一会话）足够。
+    let name: Vec<u16> = "Local\\apple-music-rs-single-instance\0".encode_utf16().collect();
     let handle = unsafe { CreateMutexW(std::ptr::null(), 0, name.as_ptr()) };
     if handle.is_null() {
-        return None;
+        // 创建失败（不是「已存在」）：放行，不要让用户打不开程序
+        return Some(0);
     }
     let err = unsafe { GetLastError() };
     if err == ERROR_ALREADY_EXISTS {
@@ -85,7 +89,8 @@ fn run() -> Result<(), error::AppError> {
                 app::TrayCmd::Quit => *control_flow = ControlFlow::Exit,
             },
             Event::UserEvent(app::UserEvent::Window(cmd)) => match cmd {
-                app::WindowCmd::Close => *control_flow = ControlFlow::Exit,
+                // 红点和标题栏关闭按钮语义一致：缩到托盘，不退出
+                app::WindowCmd::Close => app::hide(&window),
                 app::WindowCmd::Minimize => window.set_minimized(true),
                 app::WindowCmd::ToggleMaximize => {
                     window.set_maximized(!window.is_maximized());

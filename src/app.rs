@@ -49,6 +49,8 @@ pub fn hide(window: &tao::window::Window) {
 }
 
 pub fn show(window: &tao::window::Window) {
+    // 先取消最小化，否则 set_visible(true) 只是把最小化窗口显示出来
+    window.set_minimized(false);
     match HIDE_MODE {
         HideMode::Invisible => window.set_visible(true),
         HideMode::Offscreen => {
