@@ -29,6 +29,7 @@ fn run() -> Result<(), error::AppError> {
     let event_loop = builder.build();
     let proxy = event_loop.create_proxy();
     let window = window::create(&event_loop)?;
+    window::install_resize_hittest(&window);
     let webview = webview::create(&window, &data, proxy)?;
 
     let start = Instant::now();

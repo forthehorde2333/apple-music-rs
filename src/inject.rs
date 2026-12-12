@@ -14,7 +14,6 @@ pub fn initialization_script() -> String {
       position: fixed; top: 0; left: 0; right: 0; height: {h}px;
       app-region: drag; -webkit-app-region: drag;
       z-index: 2147483646; background: transparent;
-      pointer-events: none;
     }}
     #__shell_controls {{
       position: fixed; top: 14px; left: 16px;
@@ -22,6 +21,7 @@ pub fn initialization_script() -> String {
       app-region: no-drag; -webkit-app-region: no-drag;
       z-index: 2147483647;
       opacity: 0; transition: opacity 160ms ease;
+      pointer-events: auto;
     }}
     #__shell_controls.visible {{ opacity: 1; }}
     #__shell_controls button {{

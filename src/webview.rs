@@ -42,3 +42,24 @@ pub fn create(
 pub fn inject_ui(webview: &WebView) {
     let _ = webview.evaluate_script(&inject::initialization_script());
 }
+
+/// 调试用：读取注入元素的真实计算样式。
+pub fn probe_styles(webview: &WebView) {
+    let probe = r#"(function(){
+      var d = document.getElementById('__shell_drag_region');
+      var c = document.getElementById('__shell_controls');
+      return JSON.stringify({
+        dragExists: !!d,
+        dragAppRegion: d ? getComputedStyle(d).getPropertyValue('app-region') : 'NA',
+        dragWebkitAppRegion: d ? getComputedStyle(d).getPropertyValue('-webkit-app-region') : 'NA',
+        dragHeight: d ? getComputedStyle(d).height : 'NA',
+        dragPointerEvents: d ? getComputedStyle(d).pointerEvents : 'NA',
+        dragZIndex: d ? getComputedStyle(d).zIndex : 'NA',
+        ctrlExists: !!c,
+        htmlPaddingTop: getComputedStyle(document.documentElement).paddingTop
+      });
+    })()"#;
+    let _ = webview.evaluate_script_with_callback(probe, |r| {
+        eprintln!("[amrs-style] {r}");
+    });
+}

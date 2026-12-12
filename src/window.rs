@@ -20,3 +20,135 @@ pub fn create(event_loop: &EventLoop<crate::app::UserEvent>) -> Result<Window, A
         .build(event_loop)
         .map_err(AppError::Window)
 }
+
+pub const RESIZE_BORDER: i32 = 5;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ResizeEdge {
+    Left,
+    Right,
+    Top,
+    Bottom,
+    TopLeft,
+    TopRight,
+    BottomLeft,
+    BottomRight,
+}
+
+/// 判断窗口内坐标 (x, y) 落在哪条缩放边上。
+/// 角优先于边（四个角先匹配），中心返回 None。
+pub fn hit_test_edge(x: i32, y: i32, w: i32, h: i32, border: i32) -> Option<ResizeEdge> {
+    let l = x < border;
+    let r = x >= w - border;
+    let t = y < border;
+    let b = y >= h - border;
+    match (l, r, t, b) {
+        (true, _, true, _) => Some(ResizeEdge::TopLeft),
+        (_, true, true, _) => Some(ResizeEdge::TopRight),
+        (true, _, _, true) => Some(ResizeEdge::BottomLeft),
+        (_, true, _, true) => Some(ResizeEdge::BottomRight),
+        (true, _, _, _) => Some(ResizeEdge::Left),
+        (_, true, _, _) => Some(ResizeEdge::Right),
+        (_, _, true, _) => Some(ResizeEdge::Top),
+        (_, _, _, true) => Some(ResizeEdge::Bottom),
+        _ => None,
+    }
+}
+
+/// 在父窗口上安装缩放边缘命中。
+/// WebView2 子窗口占满客户区会拦掉 WM_NCHITTEST，
+/// 所以在父窗口用 SetWindowSubclass 补一层（见 ledger Ruling 19）。
+#[cfg(windows)]
+pub fn install_resize_hittest(window: &Window) {
+    use tao::platform::windows::WindowExtWindows;
+    use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+    use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetClientRect, HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTCLIENT, HTLEFT, HTRIGHT, HTTOP,
+        HTTOPLEFT, HTTOPRIGHT, WM_NCHITTEST,
+    };
+
+    unsafe extern "system" fn subclass_proc(
+        hwnd: HWND,
+        msg: u32,
+        wparam: WPARAM,
+        lparam: LPARAM,
+        _id: usize,
+        _data: usize,
+    ) -> LRESULT {
+        if msg == WM_NCHITTEST {
+            let mut rect: windows_sys::Win32::Foundation::RECT = std::mem::zeroed();
+            if GetClientRect(hwnd, &mut rect) != 0 {
+                let w = rect.right - rect.left;
+                let h = rect.bottom - rect.top;
+                // lParam 是屏幕坐标，转成客户区坐标
+                let sx = (lparam & 0xFFFF) as i16 as i32;
+                let sy = ((lparam >> 16) & 0xFFFF) as i16 as i32;
+                let mut pt = windows_sys::Win32::Foundation::POINT { x: sx, y: sy };
+                if windows_sys::Win32::Graphics::Gdi::ScreenToClient(hwnd, &mut pt) != 0 {
+                    if let Some(edge) = hit_test_edge(pt.x, pt.y, w, h, RESIZE_BORDER) {
+                        let code = match edge {
+                            ResizeEdge::Left => HTLEFT,
+                            ResizeEdge::Right => HTRIGHT,
+                            ResizeEdge::Top => HTTOP,
+                            ResizeEdge::Bottom => HTBOTTOM,
+                            ResizeEdge::TopLeft => HTTOPLEFT,
+                            ResizeEdge::TopRight => HTTOPRIGHT,
+                            ResizeEdge::BottomLeft => HTBOTTOMLEFT,
+                            ResizeEdge::BottomRight => HTBOTTOMRIGHT,
+                        };
+                        return code as LRESULT;
+                    }
+                    return HTCLIENT as LRESULT;
+                }
+            }
+        }
+        DefSubclassProc(hwnd, msg, wparam, lparam)
+    }
+
+    let hwnd = window.hwnd() as HWND;
+    unsafe {
+        SetWindowSubclass(hwnd, Some(subclass_proc), 0x414D_5253, 0);
+    }
+}
+
+#[cfg(not(windows))]
+pub fn install_resize_hittest(_window: &Window) {}
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn hit(x: i32, y: i32, w: i32, h: i32) -> Option<ResizeEdge> {
+        hit_test_edge(x, y, w, h, RESIZE_BORDER)
+    }
+
+    #[test]
+    fn left_edge_hits() {
+        assert_eq!(hit(2, 400, 1280, 800), Some(ResizeEdge::Left));
+    }
+
+    #[test]
+    fn right_edge_hits() {
+        assert_eq!(hit(1278, 400, 1280, 800), Some(ResizeEdge::Right));
+    }
+
+    #[test]
+    fn top_edge_hits() {
+        assert_eq!(hit(600, 2, 1280, 800), Some(ResizeEdge::Top));
+    }
+
+    #[test]
+    fn bottom_edge_hits() {
+        assert_eq!(hit(600, 798, 1280, 800), Some(ResizeEdge::Bottom));
+    }
+
+    #[test]
+    fn top_left_corner_hits() {
+        assert_eq!(hit(2, 2, 1280, 800), Some(ResizeEdge::TopLeft));
+    }
+
+    #[test]
+    fn center_hits_nothing() {
+        assert_eq!(hit(640, 400, 1280, 800), None);
+    }
+}
