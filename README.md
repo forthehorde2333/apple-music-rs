@@ -24,6 +24,10 @@
 
 **注意**：`cargo build --release` 只更新 `target\release`，不会更新 `dist`。要更新桌面启动的版本，必须跑 `build.ps1`（它会构建并拷贝到 `dist`）。
 
+## 首次启动被 SmartScreen 拦截
+
+这个 exe 没有数字签名，Windows 第一次可能会弹「Windows 已保护你的电脑」。点 **仍要运行** 即可，之后不会再提示。详见 [首次启动说明](docs/首次启动-SmartScreen说明.md)。
+
 开发时：`cargo run`。
 
 ## 数据目录
