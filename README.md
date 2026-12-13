@@ -23,7 +23,7 @@ The UI is 100% the `music.apple.com` web player. Rust only handles the window, t
 > - **Build from source** (see [Building](#building)) — a locally compiled exe carries no Mark-of-the-Web and will not trigger the prompt
 > - **Verify the SHA256** (every release ships a checksum)
 >
-> Why no signature: see [first-run notes](docs/首次启动-SmartScreen说明.md). In short, signing only turns "Unknown publisher" into "Some Company" — the blue box still appears until enough users have run it.
+> Why no signature: signing only turns "Unknown publisher" into "Some Company" — the blue box still appears until enough users have run it. And since Microsoft removed the instant-reputation privilege from EV certificates in 2026, even paying for one does not help.
 
 ## Why this exists
 
@@ -206,13 +206,6 @@ Before submitting, run:
 cargo test
 cargo build --release
 ```
-
-## Documentation
-
-- [Design document](docs/superpowers/specs/2026-12-11-apple-music-rs-design.md) (Chinese): why a shell, why WebView2, Widevine research
-- [Title bar redesign](docs/superpowers/specs/2026-12-13-titlebar-windows-style-design.md) (Chinese): Windows-style buttons and the bottom clipping bug
-- [Resource usage measurements](docs/reports/20261211-资源占用实测.md) (Chinese): full Electron vs WebView2 data
-- [First-run notes](docs/首次启动-SmartScreen说明.md) (Chinese): handling the SmartScreen prompt
 
 ## License
 

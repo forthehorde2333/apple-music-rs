@@ -23,7 +23,7 @@
 > - **从源码构建**（见下方「构建」），本机编译的 exe 不带下载标记，不会弹框
 > - **校验 SHA256**（每个 Release 都附了校验值）
 >
-> 为什么没有签名：见 [首次启动说明](docs/首次启动-SmartScreen说明.md)。简单说，签名只是把「未知发布者」变成「某某公司」，那道蓝框照样弹——除非等用户量攒够信誉。
+> 为什么没有签名：签名只是把「未知发布者」变成「某某公司」，那道蓝框照样弹——除非等用户量攒够信誉。而且微软 2026 年已取消 EV 证书的即时信誉，花钱也解决不了。
 
 ## 为什么会有这个项目
 
@@ -206,13 +206,6 @@ src/
 cargo test
 cargo build --release
 ```
-
-## 文档
-
-- [设计文档](docs/superpowers/specs/2026-12-11-apple-music-rs-design.md)：为什么是壳、为什么用 WebView2、Widevine 调研
-- [顶部栏改造设计](docs/superpowers/specs/2026-12-13-titlebar-windows-style-design.md)：Windows 风格按钮与底部裁剪
-- [资源占用实测](docs/reports/20261211-资源占用实测.md)：Electron vs WebView2 的完整数据
-- [首次启动说明](docs/首次启动-SmartScreen说明.md)：SmartScreen 拦截处理
 
 ## 许可证
 

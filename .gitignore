@@ -2,7 +2,7 @@
 /data
 /dist
 
-# 内部开发台账与调试日志：本地保留，不上传
+# 内部开发产物：本地保留，不上传
+# .superpowers/ 是执行台账，docs/ 是设计文档、实施计划、调试日志
 .superpowers/
-docs/reports/*.log
-docs/reports/task4-fixed.png
+docs/
