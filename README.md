@@ -35,6 +35,8 @@ WebView2 自带微软签名的 Widevine CDM，所以这条路可以省掉整个�
 
 ## 构建
 
+**建议从源码构建**，这样产物是本机生成的，不会带下载标记，被 SmartScreen 拦截的概率最低。
+
 前置：
 
 - Rust 1.85+（`x86_64-pc-windows-msvc` 工具链）
@@ -47,13 +49,27 @@ cd apple-music-rs
 .\build.ps1
 ```
 
-产物在 `dist\apple-music-rs.exe`。开发时直接 `cargo run`。
+产物：
+
+```
+dist\
+  apple-music-rs.exe        ← 主程序
+  Start Apple Music.cmd     ← 启动器（见下方「为什么有个 .cmd」）
+  data\                      ← 首次运行后自动生成，存登录态
+```
+
+开发时直接 `cargo run`。
 
 > `cargo build --release` 只更新 `target\release`，不会更新 `dist`。要更新 `dist` 必须跑 `build.ps1`。
 
-### 首次启动被 SmartScreen 拦截
+### 为什么有个 .cmd 启动器
 
-exe 没有数字签名，Windows 第一次会弹「Windows 已保护你的电脑」。点 **仍要运行** 即可，之后不再提示。详见 [首次启动说明](docs/首次启动-SmartScreen说明.md)。
+Windows 的 SmartScreen 只检查**被直接双击执行的可执行文件**：
+
+- 双击 `apple-music-rs.exe` → 触发 SmartScreen 拦截
+- 双击 `Start Apple Music.cmd` → 检查的是脚本（不受此限制），由它拉起 exe，**不会触发拦截**
+
+所以用 `Start Apple Music.cmd` 启动最省事。想用 exe 直启也行，见下一节。
 
 ## 数据目录
 
