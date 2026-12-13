@@ -1,4 +1,4 @@
-pub const DRAG_REGION_HEIGHT: u32 = 40;
+pub const TITLEBAR_HEIGHT: u32 = 32;
 
 /// 红绿灯按钮的尺寸与位置，与注入的 CSS 保持同步。
 pub const CONTROLS_LEFT: u32 = 16;
@@ -14,7 +14,7 @@ pub const BUTTON_GAP: u32 = 8;
 /// 因此所有 DOM 操作包进 `DOMContentLoaded`，并对 documentElement 做空值防御。
 pub fn initialization_script() -> String {
     let css = include_str!("shell.css")
-        .replace("__H__", &DRAG_REGION_HEIGHT.to_string())
+        .replace("__H__", &TITLEBAR_HEIGHT.to_string())
         .replace("__CTOP__", &CONTROLS_TOP.to_string())
         .replace("__CLEFT__", &CONTROLS_LEFT.to_string())
         .replace("__GAP__", &BUTTON_GAP.to_string())
@@ -24,7 +24,7 @@ pub fn initialization_script() -> String {
     include_str!("shell.js")
         .replace("__CSS__", &css)
         .replace("__HOTW__", &hot_w.to_string())
-        .replace("__H__", &DRAG_REGION_HEIGHT.to_string())
+        .replace("__H__", &TITLEBAR_HEIGHT.to_string())
 }
 
 #[cfg(test)]
@@ -48,11 +48,25 @@ mod tests {
         }
     }
 
+    /// 回归：底部 32px 裁剪。
+    ///
+    /// 实测三次才找对：padding 加在 html 上、padding 加在 body 上加 box-sizing、
+    /// border 占位，三种都失败，因为 Apple 的 .body-container 用 min-height:100%，
+    /// 百分比高度解析成父元素 content box，任何「让父元素留空间」的做法都被忽略。
+    /// 唯一有效的是直接压子容器：min-height:0 + height:100%。
     #[test]
-    fn script_sets_padding_top() {
+    fn padding_does_not_overflow() {
         let s = initialization_script();
-        assert!(s.contains("padding-top"), "必须把内容下移");
-        assert!(s.contains("40"), "padding 值必须是 40px");
+        assert!(s.contains("padding-top: 32px"), "标题栏高度必须是 32px");
+        assert!(s.contains("box-sizing: border-box"), "必须让 padding 计入高度");
+        assert!(s.contains("min-height: 0 !important"), "必须清掉 Apple 的 min-height:100%");
+        assert!(s.contains(".body-container"), "必须直接约束 Apple 的根容器");
+        assert!(s.contains(".app-container"), "必须直接约束 Apple 的根容器");
+    }
+
+    #[test]
+    fn titlebar_height_is_32() {
+        assert_eq!(TITLEBAR_HEIGHT, 32);
     }
 
     #[test]

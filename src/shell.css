@@ -1,4 +1,33 @@
-      html { padding-top: __H__px !important; box-sizing: border-box; }
+      /* 标题栏占位。
+         三条路都试过：
+         ① padding 加在 html 上 → body 高度仍 100vh，底边溢出 32px。
+         ② padding 加在 body 上 + box-sizing:border-box → body 自身不溢出，
+            但 .body-container 的 min-height:100% 解析成 body 的 content box
+            （800px），仍被推到 832px。
+         ③ border 占位 → 同上，min-height:100% 仍解析成 800px。
+         根因是 Apple 的 .body-container / .app-container 用 min-height:100%
+         而不是 height:100%，百分比高度解析成父元素 content box 高度，
+         任何「让父元素留出 32px 空间」的做法都会被它忽略。
+         最终解法：直接给子容器加 max-height 约束，并让 body 只做定位容器。 */
+      html {
+        height: 100% !important;
+        overflow: hidden !important;
+      }
+      body {
+        padding-top: __H__px !important;
+        box-sizing: border-box !important;
+        height: 100vh !important;
+        max-height: 100vh !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+      }
+      /* 直接把 Apple 的根容器压进剩余空间 */
+      .body-container,
+      .app-container {
+        min-height: 0 !important;
+        max-height: 100% !important;
+        height: 100% !important;
+      }
       #__shell_drag_region {
         position: fixed; top: 0; left: 0; right: 0; height: __H__px;
         app-region: drag; -webkit-app-region: drag;

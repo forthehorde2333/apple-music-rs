@@ -120,7 +120,7 @@ fn real_main() -> Result<(), error::AppError> {
                     inject_warned = true;
                     if cfg!(debug_assertions) {
                         let _ = webview.evaluate_script_with_callback(
-                            "JSON.stringify({ctrl:!!document.getElementById('__shell_controls'),drag:!!document.getElementById('__shell_drag_region'),pad:getComputedStyle(document.documentElement).paddingTop,ready:document.readyState})",
+                            "JSON.stringify((function(){var h=document.documentElement,b=document.body;var bc=document.querySelector('.body-container'),ac=document.querySelector('.app-container');function d(el){if(!el)return null;var s=getComputedStyle(el),r=el.getBoundingClientRect();return{h:s.height,top:Math.round(r.top),bottom:Math.round(r.bottom),box:s.boxSizing,pos:s.position,minH:s.minHeight}}return{scrollH:h.scrollHeight,clientH:h.clientHeight,bodyH:getComputedStyle(b).height,bodyBottom:Math.round(b.getBoundingClientRect().bottom),bodyContainer:d(bc),appContainer:d(ac),vh:innerHeight}})())",
                             |r| eprintln!("[amrs-dom] {r}"),
                         );
                     }
