@@ -95,11 +95,9 @@ mod tests {
     #[test]
     fn padding_does_not_overflow() {
         let s = initialization_script();
-        assert!(s.contains("padding-top: 32px"), "标题栏高度必须是 32px");
-        assert!(s.contains("box-sizing: border-box"), "必须让 padding 计入高度");
-        assert!(s.contains("min-height: 0 !important"), "必须清掉 Apple 的 min-height:100%");
-        assert!(s.contains(".body-container"), "必须直接约束 Apple 的根容器");
-        assert!(s.contains(".app-container"), "必须直接约束 Apple 的根容器");
+        assert!(s.contains("position: absolute !important"), "body 必须绝对定位");
+        assert!(s.contains("top: 32px"), "body 必须从标题栏下方开始（32px）");
+        assert!(s.contains("bottom: 0 !important"), "body 必须钉在视口底部");
     }
 
     /// 回归：CSS 必须用模板字符串包裹。
