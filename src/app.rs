@@ -49,7 +49,10 @@ pub fn hide(window: &tao::window::Window) {
         HideMode::Invisible => window.set_visible(false),
         HideMode::Offscreen => {
             let _ = window.set_skip_taskbar(true);
-            window.set_outer_position(tao::dpi::PhysicalPosition::new(OFFSCREEN_POS.0, OFFSCREEN_POS.1));
+            window.set_outer_position(tao::dpi::PhysicalPosition::new(
+                OFFSCREEN_POS.0,
+                OFFSCREEN_POS.1,
+            ));
         }
     }
 }

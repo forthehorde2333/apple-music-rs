@@ -32,12 +32,16 @@ pub fn create(proxy: EventLoopProxy<UserEvent>) -> Result<Tray, AppError> {
 
     // 分隔线把「窗口操作」和「页面操作」分开
     let menu = Menu::new();
-    menu.append(&show).map_err(|e| AppError::Tray(e.to_string()))?;
-    menu.append(&hide).map_err(|e| AppError::Tray(e.to_string()))?;
+    menu.append(&show)
+        .map_err(|e| AppError::Tray(e.to_string()))?;
+    menu.append(&hide)
+        .map_err(|e| AppError::Tray(e.to_string()))?;
     menu.append(&PredefinedMenuItem::separator())
         .map_err(|e| AppError::Tray(e.to_string()))?;
-    menu.append(&reload).map_err(|e| AppError::Tray(e.to_string()))?;
-    menu.append(&quit).map_err(|e| AppError::Tray(e.to_string()))?;
+    menu.append(&reload)
+        .map_err(|e| AppError::Tray(e.to_string()))?;
+    menu.append(&quit)
+        .map_err(|e| AppError::Tray(e.to_string()))?;
 
     let mut builder = TrayIconBuilder::new()
         .with_menu(Box::new(menu))

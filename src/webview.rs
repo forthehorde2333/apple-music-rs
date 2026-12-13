@@ -113,7 +113,7 @@ pub fn create(
         .with_autoplay(true)
         .with_devtools(cfg!(debug_assertions))
         // 初始化脚本：现在脚本内部等 DOMContentLoaded，不会再因 documentElement 为 null 失败
-        .with_initialization_script(&inject::initialization_script())
+        .with_initialization_script(inject::initialization_script())
         // 每次导航加载完成都重新注入一次，覆盖登录跳转、Apple 改版跳转等整页导航。
         // 脚本本身幂等，重复注入无副作用。
         .with_on_page_load_handler(move |event, _url| {

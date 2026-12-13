@@ -18,12 +18,8 @@ pub const MIN_HEIGHT: f64 = 300.0;
 /// 构造应用图标。`with_window_icon` 设的是 ICON_SMALL，
 /// 任务栏用 ICON_BIG，需要另调 `set_taskbar_icon`（见 main.rs）。
 pub fn app_icon() -> Result<tao::window::Icon, AppError> {
-    tao::window::Icon::from_rgba(
-        APP_ICON_RGBA.to_vec(),
-        APP_ICON_SIZE,
-        APP_ICON_SIZE,
-    )
-    .map_err(|e| AppError::Icon(e.to_string()))
+    tao::window::Icon::from_rgba(APP_ICON_RGBA.to_vec(), APP_ICON_SIZE, APP_ICON_SIZE)
+        .map_err(|e| AppError::Icon(e.to_string()))
 }
 
 pub fn create(event_loop: &EventLoop<crate::app::UserEvent>) -> Result<Window, AppError> {

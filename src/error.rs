@@ -2,7 +2,10 @@ use std::path::PathBuf;
 
 #[derive(Debug)]
 pub enum AppError {
-    DataDirNotWritable { path: PathBuf, source: std::io::Error },
+    DataDirNotWritable {
+        path: PathBuf,
+        source: std::io::Error,
+    },
     WebView2RuntimeMissing,
     SingleInstanceCreate(String),
     Window(tao::error::OsError),
@@ -71,8 +74,7 @@ pub fn webview2_runtime_version() -> Option<String> {
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::System::Registry::{
-        RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_LOCAL_MACHINE, KEY_READ,
-        REG_SZ,
+        RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_LOCAL_MACHINE, KEY_READ, REG_SZ,
     };
 
     let subkey: Vec<u16> = OsStr::new(
@@ -84,14 +86,7 @@ pub fn webview2_runtime_version() -> Option<String> {
 
     unsafe {
         let mut hkey: HKEY = std::ptr::null_mut();
-        if RegOpenKeyExW(
-            HKEY_LOCAL_MACHINE,
-            subkey.as_ptr(),
-            0,
-            KEY_READ,
-            &mut hkey,
-        ) != 0
-        {
+        if RegOpenKeyExW(HKEY_LOCAL_MACHINE, subkey.as_ptr(), 0, KEY_READ, &mut hkey) != 0 {
             return None;
         }
 

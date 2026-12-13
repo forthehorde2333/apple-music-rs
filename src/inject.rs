@@ -23,7 +23,6 @@ pub fn initialization_script() -> String {
 mod tests {
     use super::*;
 
-
     #[test]
     fn script_is_idempotent() {
         let s = initialization_script();
@@ -48,7 +47,10 @@ mod tests {
         assert_eq!(BUTTON_WIDTH, 46);
         assert_eq!(BUTTON_HEIGHT, 32);
         let s = initialization_script();
-        assert!(s.contains("width: 46px"), "按钮宽度必须是 Windows 标准的 46px");
+        assert!(
+            s.contains("width: 46px"),
+            "按钮宽度必须是 Windows 标准的 46px"
+        );
         assert!(s.contains("height: 32px"), "按钮高度必须等于标题栏高度");
     }
 
@@ -56,7 +58,10 @@ mod tests {
     fn buttons_are_svg_not_text() {
         let s = initialization_script();
         assert!(s.contains("<svg"), "按钮必须用内联 SVG");
-        assert!(s.contains("currentColor"), "SVG 必须用 currentColor 以便悬停变色");
+        assert!(
+            s.contains("currentColor"),
+            "SVG 必须用 currentColor 以便悬停变色"
+        );
     }
 
     #[test]
@@ -76,7 +81,10 @@ mod tests {
     #[test]
     fn exposes_set_maximized_hook() {
         let s = initialization_script();
-        assert!(s.contains("__shell_set_maximized"), "必须暴露图标切换函数给 Rust 调用");
+        assert!(
+            s.contains("__shell_set_maximized"),
+            "必须暴露图标切换函数给 Rust 调用"
+        );
     }
 
     #[test]
@@ -95,8 +103,14 @@ mod tests {
     #[test]
     fn padding_does_not_overflow() {
         let s = initialization_script();
-        assert!(s.contains("position: fixed"), "标题栏必须浮在页面上不占布局");
-        assert!(s.contains("pointer-events: none"), "标题栏空白区必须让点击穿透");
+        assert!(
+            s.contains("position: fixed"),
+            "标题栏必须浮在页面上不占布局"
+        );
+        assert!(
+            s.contains("pointer-events: none"),
+            "标题栏空白区必须让点击穿透"
+        );
     }
 
     /// 回归：CSS 必须用模板字符串包裹。
@@ -152,9 +166,11 @@ mod tests {
     fn script_waits_for_dom_ready() {
         let s = initialization_script();
         assert!(s.contains("DOMContentLoaded"), "必须等 DOMContentLoaded");
-        assert!(s.contains("if (!root) return;"), "必须防御 documentElement 为 null");
+        assert!(
+            s.contains("if (!root) return;"),
+            "必须防御 documentElement 为 null"
+        );
     }
-
 
     /// 占位符必须全部被替换掉。
     #[test]

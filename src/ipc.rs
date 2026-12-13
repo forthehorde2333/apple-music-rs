@@ -48,7 +48,10 @@ mod tests {
 
     #[test]
     fn unknown_cmd_is_not_panic() {
-        assert!(matches!(parse(r#"{"cmd":"whatever"}"#), IpcCommand::Unknown));
+        assert!(matches!(
+            parse(r#"{"cmd":"whatever"}"#),
+            IpcCommand::Unknown
+        ));
     }
 
     #[test]
