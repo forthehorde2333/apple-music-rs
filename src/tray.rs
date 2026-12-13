@@ -2,7 +2,7 @@ use crate::app::{TrayCmd, UserEvent};
 use crate::error::AppError;
 use tao::event_loop::EventLoopProxy;
 use tray_icon::{
-    menu::{Menu, MenuEvent, MenuItem},
+    menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem},
     MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent,
 };
 
@@ -21,15 +21,21 @@ const TRAY_ICON_SIZE: u32 = 32;
 pub fn create(proxy: EventLoopProxy<UserEvent>) -> Result<Tray, AppError> {
     let show = MenuItem::new("显示窗口", true, None);
     let hide = MenuItem::new("隐藏到托盘", true, None);
+    let reload = MenuItem::new("刷新页面", true, None);
     let quit = MenuItem::new("退出", true, None);
 
     let show_id = show.id().clone();
     let hide_id = hide.id().clone();
+    let reload_id = reload.id().clone();
     let quit_id = quit.id().clone();
 
+    // 分隔线把「窗口操作」和「页面操作」分开
     let menu = Menu::new();
     menu.append(&show).map_err(|e| AppError::Tray(e.to_string()))?;
     menu.append(&hide).map_err(|e| AppError::Tray(e.to_string()))?;
+    menu.append(&PredefinedMenuItem::separator())
+        .map_err(|e| AppError::Tray(e.to_string()))?;
+    menu.append(&reload).map_err(|e| AppError::Tray(e.to_string()))?;
     menu.append(&quit).map_err(|e| AppError::Tray(e.to_string()))?;
 
     let mut builder = TrayIconBuilder::new()
@@ -51,6 +57,8 @@ pub fn create(proxy: EventLoopProxy<UserEvent>) -> Result<Tray, AppError> {
             TrayCmd::Show
         } else if event.id == hide_id {
             TrayCmd::Hide
+        } else if event.id == reload_id {
+            TrayCmd::Reload
         } else if event.id == quit_id {
             TrayCmd::Quit
         } else {

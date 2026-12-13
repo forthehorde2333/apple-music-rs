@@ -124,6 +124,9 @@ fn real_main() -> Result<(), error::AppError> {
                         app::show(&window);
                     }
                 }
+                app::TrayCmd::Reload => {
+                    let _ = webview.reload();
+                }
                 app::TrayCmd::Quit => *control_flow = ControlFlow::Exit,
             },
             Event::UserEvent(app::UserEvent::Inject) => {

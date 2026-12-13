@@ -12,6 +12,8 @@ pub enum TrayCmd {
     Hide,
     /// 左键点托盘：在显示与隐藏之间切换
     Toggle,
+    /// 重新加载页面（登录态错乱、页面卡死时用）
+    Reload,
     Quit,
 }
 
