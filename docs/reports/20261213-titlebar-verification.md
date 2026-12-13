@@ -10,7 +10,7 @@
 
 | 指标 | 值 |
 |---|---|
-| 测试 | **41 passed** |
+| 测试 | **43 passed** |
 | 警告 | **0** |
 | release exe | **0.75 MB** |
 | 代码行数 | 1144（含 shell.js / shell.css / build-icon.cjs）|
@@ -99,7 +99,20 @@ A2 和 A7 在最大化状态下单独测过一次（`AMRS_PROBE_MAX=1` 临时探
 
 ---
 
-## E. 遗留风险
+## E. 代码审查后的补充（reviewer2）
+
+整分支审查（commit `81704bd..42cc584`）又发现并修复了 6 条 Important：
+
+1. **iframe 重复标题栏**：wry 把脚本注入所有 frame，加 `window.top !== window.self` 判断。
+2. **登录页无法滚动**：全局 `overflow:hidden` 会截断 idmsa/appleid 等滚动页。改成只在主站（`location.host === 'music.apple.com'`）加 `.shell-squash` class，压扁规则全部限定在该 class 下。实测主站仍 `scrollH===clientH===800`。
+3. **刷新后图标不同步**：整页导航重建 DOM，在 `Inject` 分支补一次状态同步。
+4. **build.rs 吞错误**：`manifest_optional()` + `panic!`，图标资源编译失败会让构建失败，不再静默产出无图标 exe。
+5. **图标脚本硬编码路径**：源图拷进仓库 `assets/icon-source/`，`ICON_SRC` 可覆盖。
+6. **注释与实现打架**：外链拦截注释改为如实描述。
+
+另修 4 条 Minor（restore 图标、类名限定、rc ID、最小化 flag）。自己还发现并移除了事件循环里阻塞 2 秒的 debug 探针（`ef62170`）。
+
+## F. 遗留风险
 
 | # | 风险 | 处置 |
 |---|---|---|
@@ -110,3 +123,6 @@ A2 和 A7 在最大化状态下单独测过一次（`AMRS_PROBE_MAX=1` 临时探
 | R5 | `embed-resource` 需 `rc.exe` | 本机正常，无报错 |
 | R6 | 180→256 放大 1.42 倍 | 导出确认清晰，可接受 |
 | R7 | 托盘 32×32 在 150% DPI 可能偏小 | 待用户确认 |
+| R8 | titlebar 的 drag 区可能盖住 Apple 的 `position:fixed` 顶部元素 | 待实测播放页/搜索页；若遮挡需改方案 |
+| R9 | 48/256 档图标缩放未预乘 alpha，有轻微灰蓝边 | alpha 很低，视觉影响小 |
+| R10 | ICON_BIG 只有 32×32，150% DPI 任务栏可能发虚 | 待用户确认（同 R7）|
