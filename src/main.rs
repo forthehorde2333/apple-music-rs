@@ -119,8 +119,14 @@ fn real_main() -> Result<(), error::AppError> {
                 if !inject_warned {
                     inject_warned = true;
                     if cfg!(debug_assertions) {
+                        // 注入脚本等 DOMContentLoaded 才 mount，所以探针要延迟读。
+                        // 用 setTimeout 写结果到 window.__probeResult，2 秒后再读。
+                        let _ = webview.evaluate_script(
+                            "setTimeout(function(){var h=document.documentElement,b=document.body;var bar=document.getElementById('__shell_titlebar');var btns=document.querySelectorAll('#__shell_controls button');var mx=document.querySelector('.__shell-max');var ctl=document.getElementById('__shell_controls');window.__probeResult=JSON.stringify({scrollH:h.scrollHeight,clientH:h.clientHeight,pad:getComputedStyle(b).paddingTop,barH:bar?Math.round(bar.getBoundingClientRect().height):0,btnCount:btns.length,btnW:btns[0]?Math.round(btns[0].getBoundingClientRect().width):0,btnH:btns[0]?Math.round(btns[0].getBoundingClientRect().height):0,controlsRight:ctl?Math.round(innerWidth-ctl.getBoundingClientRect().right):-1,maxLabel:mx?mx.getAttribute('aria-label'):'',hasHook:typeof window.__shell_set_maximized});},1200);",
+                        );
+                        std::thread::sleep(std::time::Duration::from_millis(2000));
                         let _ = webview.evaluate_script_with_callback(
-                            "JSON.stringify((function(){var h=document.documentElement,b=document.body;var bc=document.querySelector('.body-container'),ac=document.querySelector('.app-container');function d(el){if(!el)return null;var s=getComputedStyle(el),r=el.getBoundingClientRect();return{h:s.height,top:Math.round(r.top),bottom:Math.round(r.bottom),box:s.boxSizing,pos:s.position,minH:s.minHeight}}return{scrollH:h.scrollHeight,clientH:h.clientHeight,bodyH:getComputedStyle(b).height,bodyBottom:Math.round(b.getBoundingClientRect().bottom),bodyContainer:d(bc),appContainer:d(ac),vh:innerHeight}})())",
+                            "window.__probeResult || 'none'",
                             |r| eprintln!("[amrs-dom] {r}"),
                         );
                     }

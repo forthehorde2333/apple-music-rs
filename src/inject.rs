@@ -1,10 +1,8 @@
 pub const TITLEBAR_HEIGHT: u32 = 32;
 
-/// 红绿灯按钮的尺寸与位置，与注入的 CSS 保持同步。
-pub const CONTROLS_LEFT: u32 = 16;
-pub const CONTROLS_TOP: u32 = 14;
-pub const BUTTON_SIZE: u32 = 12;
-pub const BUTTON_GAP: u32 = 8;
+/// Windows 11 标准窗口按钮尺寸。
+pub const BUTTON_WIDTH: u32 = 46;
+pub const BUTTON_HEIGHT: u32 = 32;
 
 /// 注入用的 JS。
 ///
@@ -15,27 +13,22 @@ pub const BUTTON_GAP: u32 = 8;
 pub fn initialization_script() -> String {
     let css = include_str!("shell.css")
         .replace("__H__", &TITLEBAR_HEIGHT.to_string())
-        .replace("__CTOP__", &CONTROLS_TOP.to_string())
-        .replace("__CLEFT__", &CONTROLS_LEFT.to_string())
-        .replace("__GAP__", &BUTTON_GAP.to_string())
-        .replace("__SIZE__", &BUTTON_SIZE.to_string());
+        .replace("__BW__", &BUTTON_WIDTH.to_string())
+        .replace("__BH__", &BUTTON_HEIGHT.to_string());
 
-    let hot_w = CONTROLS_LEFT + 3 * BUTTON_SIZE + 2 * BUTTON_GAP + 8;
-    include_str!("shell.js")
-        .replace("__CSS__", &css)
-        .replace("__HOTW__", &hot_w.to_string())
-        .replace("__H__", &TITLEBAR_HEIGHT.to_string())
+    include_str!("shell.js").replace("__CSS__", &css)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+
     #[test]
     fn script_is_idempotent() {
         let s = initialization_script();
         assert!(
-            s.contains("getElementById('__shell_controls')"),
+            s.contains("getElementById('__shell_titlebar')"),
             "必须用 getElementById 检查是否已注入"
         );
     }
@@ -43,9 +36,54 @@ mod tests {
     #[test]
     fn script_contains_all_three_buttons() {
         let s = initialization_script();
-        for cls in ["__shell-close", "__shell-min", "__shell-max"] {
-            assert!(s.contains(cls), "缺少按钮 {cls}");
+        // 类名是 '__shell-' + spec[0] 拼出来的，检查命令名与前缀
+        assert!(s.contains("'__shell-'"), "按钮类名前缀必须存在");
+        for cmd in ["min", "max", "close"] {
+            assert!(s.contains(&format!("'{cmd}',")), "缺少按钮命令 {cmd}");
         }
+    }
+
+    #[test]
+    fn titlebar_uses_windows_sizes() {
+        assert_eq!(BUTTON_WIDTH, 46);
+        assert_eq!(BUTTON_HEIGHT, 32);
+        let s = initialization_script();
+        assert!(s.contains("width: 46px"), "按钮宽度必须是 Windows 标准的 46px");
+        assert!(s.contains("height: 32px"), "按钮高度必须等于标题栏高度");
+    }
+
+    #[test]
+    fn buttons_are_svg_not_text() {
+        let s = initialization_script();
+        assert!(s.contains("<svg"), "按钮必须用内联 SVG");
+        assert!(s.contains("currentColor"), "SVG 必须用 currentColor 以便悬停变色");
+    }
+
+    #[test]
+    fn titlebar_is_drag_region_with_nodrag_buttons() {
+        let s = initialization_script();
+        assert!(s.contains("#__shell_titlebar"), "必须有标题栏容器");
+        assert!(s.contains("app-region: drag"), "标题栏必须可拖动");
+        assert!(s.contains("app-region: no-drag"), "按钮容器必须 no-drag");
+    }
+
+    #[test]
+    fn close_button_hover_is_red() {
+        let s = initialization_script();
+        assert!(s.contains("#c42b1c"), "关闭按钮悬停必须是 Windows 标准红");
+    }
+
+    #[test]
+    fn exposes_set_maximized_hook() {
+        let s = initialization_script();
+        assert!(s.contains("__shell_set_maximized"), "必须暴露图标切换函数给 Rust 调用");
+    }
+
+    #[test]
+    fn buttons_are_always_visible() {
+        let s = initialization_script();
+        assert!(!s.contains("opacity: 0"), "按钮必须常显，不能有 opacity:0");
+        assert!(!s.contains("visibility: hidden"), "按钮必须常显");
     }
 
     /// 回归：底部 32px 裁剪。
@@ -62,6 +100,18 @@ mod tests {
         assert!(s.contains("min-height: 0 !important"), "必须清掉 Apple 的 min-height:100%");
         assert!(s.contains(".body-container"), "必须直接约束 Apple 的根容器");
         assert!(s.contains(".app-container"), "必须直接约束 Apple 的根容器");
+    }
+
+    /// 回归：CSS 必须用模板字符串包裹。
+    /// 曾用单引号 '__CSS__'，CSS 里的多行注释把 JS 字符串字面量截断，
+    /// 整个注入脚本语法错误、静默失败（DOM 探针 barH:0 btnCount:0）。
+    #[test]
+    fn css_is_wrapped_in_template_literal() {
+        let s = initialization_script();
+        assert!(
+            s.contains("style.textContent = `"),
+            "CSS 必须用反引号模板字符串，否则多行内容会截断字符串"
+        );
     }
 
     #[test]
@@ -84,19 +134,12 @@ mod tests {
         assert!(s.contains("if (!root) return;"), "必须防御 documentElement 为 null");
     }
 
-    /// 回归：不可见的红绿灯不能吃点击，否则想拖窗口会误触。
-    #[test]
-    fn hidden_controls_do_not_catch_clicks() {
-        let s = initialization_script();
-        assert!(s.contains("pointer-events: none"), "隐藏时必须 pointer-events:none");
-        assert!(s.contains("visibility: hidden"), "隐藏时用 visibility");
-    }
 
     /// 占位符必须全部被替换掉。
     #[test]
     fn no_placeholder_left() {
         let s = initialization_script();
-        for p in ["__CSS__", "__HOTW__", "__CTOP__", "__CLEFT__", "__GAP__", "__SIZE__"] {
+        for p in ["__CSS__", "__H__", "__BW__", "__BH__"] {
             assert!(!s.contains(p), "占位符 {p} 未被替换");
         }
     }

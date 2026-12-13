@@ -28,29 +28,44 @@
         max-height: 100% !important;
         height: 100% !important;
       }
-      #__shell_drag_region {
+
+      /* 标题栏：32px 高，整条可拖动，按钮在右侧 */
+      #__shell_titlebar {
         position: fixed; top: 0; left: 0; right: 0; height: __H__px;
+        display: flex; justify-content: flex-end; align-items: stretch;
         app-region: drag; -webkit-app-region: drag;
-        z-index: 2147483646; background: transparent;
+        z-index: 2147483646;
+        background: transparent;
       }
+
+      /* 按钮容器：不吃拖动，避免点按钮变成拖窗口 */
       #__shell_controls {
-        position: fixed; top: __CTOP__px; left: __CLEFT__px;
-        display: flex; gap: __GAP__px;
+        display: flex;
         app-region: no-drag; -webkit-app-region: no-drag;
-        z-index: 2147483647;
-        opacity: 0; visibility: hidden; pointer-events: none;
-        transition: opacity 160ms ease, visibility 160ms ease;
       }
-      #__shell_controls.visible {
-        opacity: 1; visibility: visible; pointer-events: auto;
-      }
+
+      /* Windows 11 标准窗口按钮 */
       #__shell_controls button {
-        width: __SIZE__px; height: __SIZE__px; border-radius: 50%;
-        border: none; padding: 0; cursor: pointer;
+        width: __BW__px; height: __BH__px;
+        border: none; padding: 0; margin: 0;
+        background: transparent;
+        color: rgba(255,255,255,.9);
+        display: flex; align-items: center; justify-content: center;
+        cursor: default;
+        app-region: no-drag; -webkit-app-region: no-drag;
       }
-      .__shell-close { background: #ff5f57; }
-      .__shell-min   { background: #febc2e; }
-      .__shell-max   { background: #28c840; }
+      #__shell_controls button:hover { background: rgba(255,255,255,.06); }
+      #__shell_controls button:active { background: rgba(255,255,255,.10); }
+      #__shell_controls .__shell-close:hover { background: #c42b1c; color: #fff; }
+      #__shell_controls .__shell-close:active { background: #b02a1a; color: #fff; }
+      #__shell_controls svg { width: 10px; height: 10px; display: block; }
+      #__shell_controls svg path { stroke: currentColor; fill: none; stroke-width: 1; }
+
+      /* WebView2 152+ 会把 app-region 继承给子元素，这里显式关掉 */
+      #__shell_titlebar * {
+        app-region: no-drag; -webkit-app-region: no-drag;
+      }
+
       #__shell_toast {
         position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
         background: rgba(30,30,30,.95); color: #fff; padding: 10px 16px;

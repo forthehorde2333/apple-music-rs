@@ -1,6 +1,13 @@
 (function () {
+  var ICONS = {
+    min: '<svg viewBox="0 0 10 10"><path d="M0 5 H10"/></svg>',
+    max: '<svg viewBox="0 0 10 10"><path d="M0.5 0.5 H9.5 V9.5 H0.5 Z"/></svg>',
+    restore: '<svg viewBox="0 0 10 10"><path d="M2.5 2.5 H9.5 V9.5 H2.5 Z"/><path d="M0.5 0.5 H7.5 V1.5"/><path d="M0.5 0.5 V7.5 H1.5"/></svg>',
+    close: '<svg viewBox="0 0 10 10"><path d="M0 0 L10 10 M10 0 L0 10"/></svg>'
+  };
+
   function mount() {
-    if (document.getElementById('__shell_controls')) return;
+    if (document.getElementById('__shell_titlebar')) return;
     var root = document.documentElement;
     if (!root) return;
 
@@ -9,34 +16,42 @@
     style.textContent = `__CSS__`;
     root.appendChild(style);
 
-    var drag = document.createElement('div');
-    drag.id = '__shell_drag_region';
-    root.appendChild(drag);
+    var bar = document.createElement('div');
+    bar.id = '__shell_titlebar';
 
     var box = document.createElement('div');
     box.id = '__shell_controls';
-    [['close', '关闭'], ['min', '最小化'], ['max', '最大化']].forEach(function (pair) {
+
+    [ ['min', '最小化', ICONS.min],
+      ['max', '最大化', ICONS.max],
+      ['close', '关闭', ICONS.close]
+    ].forEach(function (spec) {
       var b = document.createElement('button');
-      b.className = '__shell-' + pair[0];
-      b.setAttribute('aria-label', pair[1]);
+      b.className = '__shell-' + spec[0];
+      b.setAttribute('aria-label', spec[1]);
+      b.innerHTML = spec[2];
       b.addEventListener('click', function () {
-        window.ipc.postMessage(JSON.stringify({ cmd: pair[0] }));
+        window.ipc.postMessage(JSON.stringify({ cmd: spec[0] }));
       });
       box.appendChild(b);
     });
-    root.appendChild(box);
+
+    bar.appendChild(box);
+    root.appendChild(bar);
 
     var toast = document.createElement('div');
     toast.id = '__shell_toast';
     root.appendChild(toast);
 
-    var hotW = __HOTW__, hotH = __H__;
-    function update(e) {
-      var on = e.clientX >= 0 && e.clientX < hotW && e.clientY >= 0 && e.clientY < hotH;
-      box.classList.toggle('visible', on);
-    }
-    document.addEventListener('mousemove', update);
-    document.addEventListener('mouseleave', function () { box.classList.remove('visible'); });
+    // Rust 侧在最大化状态变化时调用，切换 □ / ❐
+    window.__shell_set_maximized = function (isMax) {
+      var btn = document.querySelector('.__shell-max');
+      if (!btn) return;
+      var want = isMax ? '还原' : '最大化';
+      if (btn.getAttribute('aria-label') === want) return;
+      btn.setAttribute('aria-label', want);
+      btn.innerHTML = isMax ? ICONS.restore : ICONS.max;
+    };
 
     window.__shell_toast = function (msg) {
       toast.textContent = msg;
