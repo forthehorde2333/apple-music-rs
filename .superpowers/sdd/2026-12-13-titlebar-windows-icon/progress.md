@@ -142,3 +142,20 @@ reviewer2 审查了 `81704bd..ef62170`，报出 7 条 Important + 9 条 Minor。
 - Ruling 1 正确，但依赖面比记录大（通用类名 + 全局 overflow），已通过 class 限定收窄。
 - Ruling 2 正确，无异议。
 - Ruling 3 正确，但更优解是 `with_taskbar_icon`（记入 Minor 4，未改）。
+
+---
+
+## 启动入口修复（用户报告「打开 exe 还是旧版本」）
+
+**症状**：用户双击桌面图标，看到的还是旧版 Electron 界面（红绿灯）。
+
+**根因（三条证据互相印证）**：
+1. 桌面 `Apple Music.lnk` 的目标一直是 `apple-music-desktop\Start Apple Music.cmd`，那个 .cmd 启动 `D:\Tools\electron-wvcus\electron.exe out\main\index.js` —— 用户从来就没打开过 Rust 版。
+2. `dist\apple-music-rs.exe` 时间戳是 2026-12-12 18:12，SHA `8F3E07732A669F2F`；而最新 `target\release` 是 2026-12-13 21:38，SHA `2EB23A92AFE79B96`。审查修复阶段只跑了 `cargo build --release`，**没跑 `build.ps1` 拷进 dist**。
+3. 所以即使直接开 dist 里的 exe，也是旧构建。
+
+**修复**：
+- 重跑 `build.ps1`，dist 与 release 哈希一致（`2EB23A92AFE79B96`）。
+- 用户选择「改成指向新版 dist」：备份原快捷方式到 `dist\Apple Music (旧版 Electron).lnk.bak`，再把桌面 `Apple Music.lnk` 目标改为 `dist\apple-music-rs.exe`，工作目录同为 dist，图标取 exe 第 0 个资源。
+
+**验证**：启动 desktop 入口后进程为 `apple-music-rs.exe`，路径 `dist\apple-music-rs.exe`，12 个 WebView2 子进程，0 个 electron 进程。

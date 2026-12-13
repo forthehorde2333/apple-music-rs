@@ -20,7 +20,9 @@
 .\build.ps1
 ```
 
-产物在 `dist\apple-music-rs.exe`。
+产物在 `dist\apple-music-rs.exe`。桌面快捷方式也指向这个文件。
+
+**注意**：`cargo build --release` 只更新 `target\release`，不会更新 `dist`。要更新桌面启动的版本，必须跑 `build.ps1`（它会构建并拷贝到 `dist`）。
 
 开发时：`cargo run`。
 
