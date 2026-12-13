@@ -5,15 +5,34 @@ use tao::{
     window::{Window, WindowBuilder},
 };
 
+/// 应用图标。32×32 裸 RGBA，由 `scripts/build-icon.cjs` 从红底源图生成。
+/// 任务栏按钮读的是窗口图标（WM_SETICON），不是 exe 资源，所以必须单独设。
+const APP_ICON_RGBA: &[u8] = include_bytes!("../assets/app-32.rgba");
+const APP_ICON_SIZE: u32 = 32;
+
 pub const DEFAULT_WIDTH: f64 = 1280.0;
 pub const DEFAULT_HEIGHT: f64 = 800.0;
 pub const MIN_WIDTH: f64 = 400.0;
 pub const MIN_HEIGHT: f64 = 300.0;
 
+/// 构造应用图标。`with_window_icon` 设的是 ICON_SMALL，
+/// 任务栏用 ICON_BIG，需要另调 `set_taskbar_icon`（见 main.rs）。
+pub fn app_icon() -> Result<tao::window::Icon, AppError> {
+    tao::window::Icon::from_rgba(
+        APP_ICON_RGBA.to_vec(),
+        APP_ICON_SIZE,
+        APP_ICON_SIZE,
+    )
+    .map_err(|e| AppError::Icon(e.to_string()))
+}
+
 pub fn create(event_loop: &EventLoop<crate::app::UserEvent>) -> Result<Window, AppError> {
+    let icon = app_icon()?;
+
     WindowBuilder::new()
         .with_title("Apple Music")
         .with_decorations(false)
+        .with_window_icon(Some(icon))
         .with_inner_size(LogicalSize::new(DEFAULT_WIDTH, DEFAULT_HEIGHT))
         .with_min_inner_size(LogicalSize::new(MIN_WIDTH, MIN_HEIGHT))
         .with_resizable(true)

@@ -8,6 +8,7 @@ pub enum AppError {
     Window(tao::error::OsError),
     WebView(wry::Error),
     Tray(String),
+    Icon(String),
 }
 
 impl std::fmt::Display for AppError {
@@ -27,6 +28,7 @@ impl std::fmt::Display for AppError {
             Self::Window(e) => write!(f, "窗口创建失败：{e}"),
             Self::WebView(e) => write!(f, "WebView 创建失败：{e}"),
             Self::Tray(e) => write!(f, "托盘创建失败：{e}"),
+            Self::Icon(e) => write!(f, "图标加载失败：{e}"),
         }
     }
 }

@@ -77,6 +77,13 @@ fn real_main() -> Result<(), error::AppError> {
     let window = window::create(&event_loop)?;
     window::install_resize_hittest(&window);
 
+    // 任务栏用 ICON_BIG，with_window_icon 只设了 ICON_SMALL，必须补这一刀。
+    #[cfg(windows)]
+    {
+        use tao::platform::windows::WindowExtWindows;
+        window.set_taskbar_icon(Some(window::app_icon()?));
+    }
+
     // 托盘必须在事件循环线程创建，且活到进程结束
     let _tray = tray::create(proxy.clone())?;
     let webview = webview::create(&window, &data, proxy)?;
