@@ -1,5 +1,9 @@
 # apple-music-rs
 
+[![CI](https://github.com/forthehorde2333/apple-music-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/forthehorde2333/apple-music-rs/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/forthehorde2333/apple-music-rs)](https://github.com/forthehorde2333/apple-music-rs/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 用 Rust + [wry](https://github.com/tauri-apps/wry) + WebView2 做的 Apple Music 桌面壳。
 
 界面 100% 是 `music.apple.com` 网页版，Rust 只负责窗口、托盘和系统集成。
