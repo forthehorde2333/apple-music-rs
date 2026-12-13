@@ -12,10 +12,11 @@ pub struct Tray {
     pub icon: TrayIcon,
 }
 
-/// 托盘图标编译进二进制，避免开发/发布时路径不一致（见 ledger Ruling 21）。
+/// 托盘图标与任务栏、exe 用同一份红底 Apple Music 图标。
 /// 用原始 RGBA 而不是 PNG：Windows 上 tray-icon 的 from_path 只认 .ico/.bmp，
 /// from_rgba 才是跨平台可靠路径。
-const TRAY_ICON_RGBA: &[u8] = include_bytes!("../assets/tray-icon.rgba");
+/// 数据由 `scripts/build-icon.cjs` 生成。
+const TRAY_ICON_RGBA: &[u8] = include_bytes!("../assets/app-32.rgba");
 const TRAY_ICON_SIZE: u32 = 32;
 
 pub fn create(proxy: EventLoopProxy<UserEvent>) -> Result<Tray, AppError> {
