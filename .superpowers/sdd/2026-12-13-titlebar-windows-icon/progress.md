@@ -10,15 +10,39 @@
 | Task | 状态 | 提交 | 备注 |
 |---|---|---|---|
 | 1 修底部裁剪 | 完成 | e00b6b9 | Ruling 1 |
-| 2 标题栏与按钮 | 完成 | 待提交 | Ruling 2 |
-| 3 最大化图标同步 | 未开始 | — | — |
-| 4 托盘刷新 | 未开始 | — | — |
-| 5 生成 ICO | 未开始 | — | — |
-| 6 嵌入 exe 图标 | 未开始 | — | — |
-| 7 托盘换红底 | 未开始 | — | — |
-| 8 端到端验证 | 未开始 | — | — |
+| 2 标题栏与按钮 | 完成 | 8d3ab41 | Ruling 2 |
+| 3 最大化图标同步 | 完成 | d10cdda | — |
+| 4 托盘刷新 | 完成 | 5b9774e | — |
+| 5 生成 ICO | 完成 | 待提交 | — |
+| 6 嵌入 exe 图标 | 完成 | 待提交 | Ruling 3 |
+| 7 托盘换红底 | 完成 | 待提交 | — |
+| 8 端到端验证 | 完成 | 待提交 | — |
 
 ## Rulings
+
+### Ruling 3：任务栏图标必须用 set_taskbar_icon，with_window_icon 不够
+
+**症状**：加完 `build.rs` + `embed-resource` + `with_window_icon` 后，`ExtractAssociatedIcon(exe)` 已经是红底图标，但 `WM_GETICON` 查窗口时 `ICON_SMALL` 有值、`ICON_BIG` 为 **0**。
+
+**根因**：tao 0.38 的 `set_window_icon` 实现只设小图标：
+```rust
+pub fn set_window_icon(&self, window_icon: Option<Icon>) {
+    if let Some(ref window_icon) = window_icon {
+        window_icon.inner.set_for_window(self.hwnd(), IconType::Small);
+    }
+}
+```
+任务栏按钮读的是 `ICON_BIG`，所以任务栏仍显示默认图标。
+
+**解法**：`tao::platform::windows::WindowExtWindows` 有独立方法：
+```rust
+window.set_taskbar_icon(Some(window::app_icon()?));
+```
+其实现是 `set_for_window(hwnd, IconType::Big)`，注释明确写「This sets `ICON_BIG`」。
+
+**验证**：加之前 `ICON_BIG: 0`，加之后 `ICON_BIG: 288686347`（32×32，红底白音符）。
+
+**代价**：多一次 `include_bytes!` 解析（同一份 4096 字节数据用两次，编译器会去重）。
 
 ### Ruling 2：CSS 必须用模板字符串包裹，否则多行内容截断 JS 字符串
 
