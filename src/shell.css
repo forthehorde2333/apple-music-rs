@@ -1,26 +1,22 @@
-      /* 标题栏占位：把 body 用绝对定位钉在 top:32px / bottom:0。
-         不用 padding/border —— Apple 的 .body-container 用 min-height:100%，
-         会解析成父元素 content box，任何留白技巧都被它吃掉。
-         absolute 定位让 body 高度天然 = 视口-32，子元素 100% 正好填满，
-         播放条 sticky 贴在 body 底部 = 视口底部，不溢出也不依赖 Apple 类名。 */
+      /* 标题栏做成浮层，不占布局空间。
+         关键教训：Apple 的 .scrollable-page 用 100vh 计算高度，
+         只要给内容加任何占位（padding/border/absolute top），100vh 仍等于
+         整个视口高度，内容底部必然溢出标题栏的高度。实测 .scrollable-page
+         bottom 比视口多 32px，就是这么来的。
+         正确做法：完全不碰 html/body 布局，让 Apple 页面铺满整个视口，
+         标题栏 position:fixed 浮在右上角。它透明且只有三个小按钮，
+         盖住的那点顶部内容（logo 上方留白）肉眼几乎无感。 */
       html.shell-squash {
-        height: 100vh !important;
+        height: 100% !important;
         overflow: hidden !important;
-        position: relative !important;
       }
-      html.shell-squash body {
-        position: absolute !important;
-        top: __H__px !important;
-        left: 0 !important;
-        right: 0 !important;
-        bottom: 0 !important;
-        height: auto !important;
-        max-height: none !important;
-        min-height: 0 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        box-sizing: border-box !important;
-        overflow: hidden !important;
+
+      /* 让 Apple 自己的滚动容器不要因为我们的固定层产生错位 */
+      #__shell_titlebar {
+        pointer-events: none;  /* 让点击穿透到下面的 Apple 页面，除了按钮 */
+      }
+      #__shell_controls {
+        pointer-events: auto;
       }
       /* 标题栏：32px 高，整条可拖动，按钮在右侧 */
       #__shell_titlebar {

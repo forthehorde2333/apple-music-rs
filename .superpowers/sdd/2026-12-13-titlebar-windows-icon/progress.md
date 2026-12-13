@@ -159,3 +159,35 @@ reviewer2 审查了 `81704bd..ef62170`，报出 7 条 Important + 9 条 Minor。
 - 用户选择「改成指向新版 dist」：备份原快捷方式到 `dist\Apple Music (旧版 Electron).lnk.bak`，再把桌面 `Apple Music.lnk` 目标改为 `dist\apple-music-rs.exe`，工作目录同为 dist，图标取 exe 第 0 个资源。
 
 **验证**：启动 desktop 入口后进程为 `apple-music-rs.exe`，路径 `dist\apple-music-rs.exe`，12 个 WebView2 子进程，0 个 electron 进程。
+
+---
+
+## 底部裁剪的真正根因与最终修复（Ruling 4）
+
+**前三次修复都失败了**，用户连续三次反馈「底部还是少一截」。失败原因是我用 `documentElement.scrollHeight === clientHeight` 作为验证指标，但 `html{overflow:hidden}` 会把这个数字强行压平，**掩盖了 body 内部真实的溢出**。
+
+**决定性证据**（直接探测 .scrollable-page）：
+```
+旧方案（absolute body）：
+.scrollable-page: top 32, bottom 832, h 800; vh=800   ← 底部溢出 32px
+.player-bar: bottom 800 (sticky 贴视口底)
+```
+
+**真正根因**：Apple 的 `.scrollable-page` 用 **`100vh`** 计算高度。vh 永远等于整个视口高度，不受父容器的 padding/border/absolute 定位影响。所以只要标题栏"占位"（Q15 用户当初的选择），把内容往下推 32px，而容器仍是 100vh=视口高，底部必然溢出 32px。前三次改 body 的 padding/border/absolute 全都无效，就是这个原因。
+
+**最终方案（Ruling 4）——标题栏改成浮层，不占位**：
+- 完全不碰 html/body 布局，Apple 页面铺满整个视口
+- 标题栏 `position: fixed` 浮在右上角（本来就透明，只有三个按钮可见）
+- `#__shell_titlebar { pointer-events: none }` + `#__shell_controls { pointer-events: auto }`，让按钮区可点、其余区域点击穿透到 Apple 页面
+- 代价：标题栏盖住 Apple 页面顶部 32px（logo 上方的留白），肉眼几乎无感
+
+**验证数据**：
+```
+.scrollable-page: top 0, bottom 800, h 800   ← 正好等于视口，不溢出
+.player-bar: top 726, bottom 780, h 54       ← 完整可见
+标题栏: top 0, bottom 32, btnCount 3
+```
+
+**这推翻了 Q15 的决定**（当初选「标题栏真的占位，内容从 32px 开始」）。那个选择在 vh 布局下必然导致底部溢出。记录为 Ruling 4。
+
+**教训**：验证布局 bug 时，不能只看 `documentElement.scrollHeight`，要看**真正滚动容器的 bottom 与视口的关系**，以及目标元素（播放条）的实际位置。`overflow:hidden` 会掩盖 scrollHeight 的异常。

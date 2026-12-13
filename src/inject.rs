@@ -95,9 +95,8 @@ mod tests {
     #[test]
     fn padding_does_not_overflow() {
         let s = initialization_script();
-        assert!(s.contains("position: absolute !important"), "body 必须绝对定位");
-        assert!(s.contains("top: 32px"), "body 必须从标题栏下方开始（32px）");
-        assert!(s.contains("bottom: 0 !important"), "body 必须钉在视口底部");
+        assert!(s.contains("position: fixed"), "标题栏必须浮在页面上不占布局");
+        assert!(s.contains("pointer-events: none"), "标题栏空白区必须让点击穿透");
     }
 
     /// 回归：CSS 必须用模板字符串包裹。
