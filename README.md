@@ -6,6 +6,19 @@
 
 > 一个 0.75 MB 的 exe，无边框窗口，托盘常驻，关窗口歌继续放。
 
+> [!WARNING]
+> **Windows 首次运行会弹 SmartScreen 提示**
+>
+> 双击 exe 可能看到「Windows 已保护你的电脑 / 未知发布者」。这不是病毒，是因为本项目没有购买代码签名证书。
+>
+> **点「更多信息」→「仍要运行」即可**，之后同一版本不再提示。
+>
+> 两个更稳妥的办法：
+> - **从源码构建**（见下方「构建」），本机编译的 exe 不带下载标记，不会弹框
+> - **校验 SHA256**（每个 Release 都附了校验值）
+>
+> 为什么没有签名：见 [首次启动说明](docs/首次启动-SmartScreen说明.md)。简单说，签名只是把「未知发布者」变成「某某公司」，那道蓝框照样弹——除非等用户量攒够信誉。
+
 ## 为什么会有这个项目
 
 官方的 Apple Music 桌面版只有 macOS 有。Windows 上通常的做法是套 Electron，代价是 367 MB 的运行时（还要处理 Widevine DRM 的 VMP 签名）。
@@ -32,6 +45,40 @@ WebView2 自带微软签名的 Widevine CDM，所以这条路可以省掉整个�
 - **单实例**，命名互斥体防重复启动
 
 **不做的事**：不重画 Apple 的界面，不驱动 Apple 的 DOM，不做播放器功能。Apple Music 网页版有什么就是什么。
+
+## 下载与校验
+
+两条路，任选：
+
+| 方式 | 适合 | SmartScreen |
+|---|---|---|
+| 下载 Release 里的 exe | 只想用 | 会弹一次，点「更多信息」→「仍要运行」|
+| 从源码构建 | 在意安全、有 Rust 环境 | **不弹**（本机编译不带下载标记）|
+
+### 校验 SHA256
+
+每个 Release 都附 `SHA256SUMS.txt`。下载后校验：
+
+```powershell
+Get-FileHash .\apple-music-rs.exe -Algorithm SHA256
+# 对比 Release 页面里的值
+```
+
+或用 certutil：
+
+```cmd
+certutil -hashfile apple-music-rs.exe SHA256
+```
+
+### 解除单个文件的拦截
+
+如果不想每次都点「仍要运行」，可以手动去掉文件的下载标记：
+
+```powershell
+Unblock-File .\apple-music-rs.exe
+```
+
+或者：右键文件 → 属性 → 底部勾选「解除锁定」→ 确定。
 
 ## 构建
 

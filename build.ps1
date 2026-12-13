@@ -20,3 +20,10 @@ Write-Host ('完成: dist\apple-music-rs.exe ({0:N2} MB)' -f $size)
 # 旧 Electron 项目正是靠 .cmd 才没被拦。
 Copy-Item scripts/launcher.cmd 'dist/Start Apple Music.cmd' -Force
 Write-Host '完成: dist\Start Apple Music.cmd'
+
+# 生成 SHA256 校验文件，供用户核对下载完整性。
+# 放在 Release 页面一起发布，用户在本地 Get-FileHash 对比。
+$hash = (Get-FileHash dist/apple-music-rs.exe -Algorithm SHA256).Hash
+$line = $hash + '  apple-music-rs.exe'
+Set-Content -Path dist/SHA256SUMS.txt -Value $line -Encoding ASCII
+Write-Host ('完成: dist\SHA256SUMS.txt (' + $hash.Substring(0, 16) + '...)')
