@@ -44,7 +44,7 @@ WebView2 自带微软签名的 Widevine CDM，所以这条路可以省掉整个�
 - Windows SDK 10.0.26100 或更新
 
 ```powershell
-git clone https://github.com/<your-name>/apple-music-rs.git
+git clone https://github.com/forthehorde2333/apple-music-rs.git
 cd apple-music-rs
 .\build.ps1
 ```
