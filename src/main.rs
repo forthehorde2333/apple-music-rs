@@ -141,18 +141,6 @@ fn real_main() -> Result<(), error::AppError> {
                 // 首次注入后检查 WebView2 版本是否过旧（Widevine 需要 123+）
                 if !inject_warned {
                     inject_warned = true;
-                    if cfg!(debug_assertions) {
-                        // 注入脚本等 DOMContentLoaded 才 mount，所以探针要延迟读。
-                        // 用 setTimeout 写结果到 window.__probeResult，2 秒后再读。
-                        let _ = webview.evaluate_script(
-                            "setTimeout(function(){var h=document.documentElement,b=document.body;var bar=document.getElementById('__shell_titlebar');var btns=document.querySelectorAll('#__shell_controls button');var mx=document.querySelector('.__shell-max');var ctl=document.getElementById('__shell_controls');window.__probeResult=JSON.stringify({scrollH:h.scrollHeight,clientH:h.clientHeight,pad:getComputedStyle(b).paddingTop,barH:bar?Math.round(bar.getBoundingClientRect().height):0,btnCount:btns.length,btnW:btns[0]?Math.round(btns[0].getBoundingClientRect().width):0,btnH:btns[0]?Math.round(btns[0].getBoundingClientRect().height):0,controlsRight:ctl?Math.round(innerWidth-ctl.getBoundingClientRect().right):-1,maxLabel:mx?mx.getAttribute('aria-label'):'',hasHook:typeof window.__shell_set_maximized});},1200);",
-                        );
-                        std::thread::sleep(std::time::Duration::from_millis(2000));
-                        let _ = webview.evaluate_script_with_callback(
-                            "window.__probeResult || 'none'",
-                            |r| eprintln!("[amrs-dom] {r}"),
-                        );
-                    }
                     if let Some(v) = error::webview2_runtime_version() {
                         if let Some(major) = v.split('.').next().and_then(|s| s.parse::<u32>().ok()) {
                             if major < 123 {
