@@ -85,7 +85,17 @@ pub fn show_toast(webview: &WebView, msg: &str) {
     let _ = webview.evaluate_script(&script);
 }
 
-/// 主动注入自有 UI（红绿灯、拖动区、toast 容器）。
+/// 生成调用页面钩子的 JS。抽成纯函数便于测试。
+pub fn maximized_state_script(is_max: bool) -> String {
+    format!("window.__shell_set_maximized && window.__shell_set_maximized({is_max});")
+}
+
+/// 通知页面切换最大化图标（□ ↔ ❐）。
+pub fn set_maximized_state(webview: &WebView, is_max: bool) {
+    let _ = webview.evaluate_script(&maximized_state_script(is_max));
+}
+
+/// 主动注入自有 UI（标题栏、按钮、toast 容器）。
 pub fn inject_ui(webview: &WebView) {
     let _ = webview.evaluate_script(&inject::initialization_script());
 }
@@ -143,6 +153,19 @@ pub fn create(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn maximized_state_script_calls_hook() {
+        let js = maximized_state_script(true);
+        assert!(js.contains("__shell_set_maximized"), "必须调用页面里的钩子");
+        assert!(js.contains("true"), "true 时必须传 true");
+    }
+
+    #[test]
+    fn restored_state_script_passes_false() {
+        let js = maximized_state_script(false);
+        assert!(js.contains("false"), "false 时必须传 false");
+    }
 
     #[test]
     fn escapes_single_quote() {

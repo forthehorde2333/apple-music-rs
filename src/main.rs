@@ -91,6 +91,7 @@ fn real_main() -> Result<(), error::AppError> {
 
     // 注入完全由 on_page_load_handler 驱动，不再需要定时器轮询。
     // 事件循环保持 Wait（空闲时不唤醒，CPU 才能真正休息）。
+    let mut last_maximized = window.is_maximized();
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
         match event {
@@ -100,6 +101,18 @@ fn real_main() -> Result<(), error::AppError> {
             } => {
                 // 关窗口缩到托盘，歌继续放（目标 3）
                 app::hide(&window);
+            }
+            Event::WindowEvent {
+                event: WindowEvent::Resized(_),
+                ..
+            } => {
+                // 双击标题栏、Win+↑、拖到屏幕顶边都可能改变最大化状态，
+                // 这些路径不经过 ToggleMaximize，必须单独同步。
+                let now = window.is_maximized();
+                if now != last_maximized {
+                    last_maximized = now;
+                    webview::set_maximized_state(&webview, now);
+                }
             }
             Event::UserEvent(app::UserEvent::Tray(cmd)) => match cmd {
                 app::TrayCmd::Show => app::show(&window),
@@ -147,7 +160,10 @@ fn real_main() -> Result<(), error::AppError> {
                 app::WindowCmd::Close => app::hide(&window),
                 app::WindowCmd::Minimize => window.set_minimized(true),
                 app::WindowCmd::ToggleMaximize => {
-                    window.set_maximized(!window.is_maximized());
+                    let now_max = !window.is_maximized();
+                    window.set_maximized(now_max);
+                    last_maximized = now_max;
+                    webview::set_maximized_state(&webview, now_max);
                 }
                 app::WindowCmd::Drag => {
                     let _ = window.drag_window();
