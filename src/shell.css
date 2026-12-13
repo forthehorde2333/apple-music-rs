@@ -9,11 +9,11 @@
          而不是 height:100%，百分比高度解析成父元素 content box 高度，
          任何「让父元素留出 32px 空间」的做法都会被它忽略。
          最终解法：直接给子容器加 max-height 约束，并让 body 只做定位容器。 */
-      html {
+      html.shell-squash {
         height: 100% !important;
         overflow: hidden !important;
       }
-      body {
+      html.shell-squash body {
         padding-top: __H__px !important;
         box-sizing: border-box !important;
         height: 100vh !important;
@@ -22,8 +22,8 @@
         overflow: hidden !important;
       }
       /* 直接把 Apple 的根容器压进剩余空间 */
-      .body-container,
-      .app-container {
+      html.shell-squash body > .body-container,
+      html.shell-squash body > .app-container {
         min-height: 0 !important;
         max-height: 100% !important;
         height: 100% !important;

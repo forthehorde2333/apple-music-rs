@@ -124,7 +124,8 @@ pub fn create(
         .with_navigation_handler(move |url| {
             let allowed = is_allowed_url(&url);
             if !allowed {
-                // 外部链接：交给系统浏览器，并告知用户（否则点链接毫无反应，像坏了）
+                // 外部链接直接拦截，不打开系统浏览器。
+                // release 版无控制台，用户点外链不会有任何反应 —— 记为已知限制。
                 eprintln!("[amrs] 拦截外部导航: {url}");
             }
             allowed

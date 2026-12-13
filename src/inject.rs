@@ -105,6 +105,30 @@ mod tests {
     /// 回归：CSS 必须用模板字符串包裹。
     /// 曾用单引号 '__CSS__'，CSS 里的多行注释把 JS 字符串字面量截断，
     /// 整个注入脚本语法错误、静默失败（DOM 探针 barH:0 btnCount:0）。
+    /// 回归：wry 在 Windows 上把脚本注入所有 frame。
+    /// 没有 window.top 判断的话，每个 iframe 都会画一套标题栏按钮。
+    #[test]
+    fn script_skips_iframes() {
+        let s = initialization_script();
+        assert!(
+            s.contains("window.top !== window.self"),
+            "必须在 iframe 里跳过注入，否则每个 iframe 都会画出重复按钮"
+        );
+    }
+
+    /// 回归：压扁规则只能作用在主站。
+    /// 登录页（idmsa.apple.com）是传统滚动页面，全局 overflow:hidden
+    /// 会让登录表单在最小窗口下无法滚动。
+    #[test]
+    fn squash_is_scoped_to_main_site() {
+        let s = initialization_script();
+        assert!(s.contains("shell-squash"), "压扁规则必须用专属 class 限定");
+        assert!(
+            s.contains("location.host === 'music.apple.com'"),
+            "必须对主站做 host 判断"
+        );
+    }
+
     #[test]
     fn css_is_wrapped_in_template_literal() {
         let s = initialization_script();

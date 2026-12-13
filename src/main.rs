@@ -115,10 +115,14 @@ fn real_main() -> Result<(), error::AppError> {
             } => {
                 // 双击标题栏、Win+↑、拖到屏幕顶边都可能改变最大化状态，
                 // 这些路径不经过 ToggleMaximize，必须单独同步。
-                let now = window.is_maximized();
-                if now != last_maximized {
-                    last_maximized = now;
-                    webview::set_maximized_state(&webview, now);
+                // tao 对所有 WM_SIZE 都改 MAXIMIZED 标志，最小化发 SIZE_MINIMIZED
+                // 会把标志写成 false。最小化时跳过，避免图标闪回且污染状态。
+                if !window.is_minimized() {
+                    let now = window.is_maximized();
+                    if now != last_maximized {
+                        last_maximized = now;
+                        webview::set_maximized_state(&webview, now);
+                    }
                 }
             }
             Event::UserEvent(app::UserEvent::Tray(cmd)) => match cmd {
@@ -138,6 +142,9 @@ fn real_main() -> Result<(), error::AppError> {
             },
             Event::UserEvent(app::UserEvent::Inject) => {
                 webview::inject_ui(&webview);
+                // 整页导航（刷新/登录跳转）会重建 DOM，新按钮默认显示「最大化」，
+                // 必须按当前窗口状态同步一次，否则图标停在错误状态。
+                webview::set_maximized_state(&webview, window.is_maximized());
                 // 首次注入后检查 WebView2 版本是否过旧（Widevine 需要 123+）
                 if !inject_warned {
                     inject_warned = true;

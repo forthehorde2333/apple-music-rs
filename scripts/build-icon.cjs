@@ -6,8 +6,12 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 
 const ROOT = path.resolve(__dirname, '..');
-const SRC180 = 'D:\\Atlas\\dsh\\apple-music-desktop\\resources\\favicon-180.png';
-const SRC32 = 'D:\\Atlas\\dsh\\apple-music-desktop\\resources\\favicon-32.png';
+// 源图默认从仓库内的 assets/icon-source/ 读；可用 ICON_SRC 环境变量覆盖。
+const ICON_SRC = process.env.ICON_SRC
+  ? path.resolve(process.env.ICON_SRC)
+  : path.join(ROOT, 'assets', 'icon-source');
+const SRC180 = path.join(ICON_SRC, 'favicon-180.png');
+const SRC32 = path.join(ICON_SRC, 'favicon-32.png');
 const OUT_ICO = path.join(ROOT, 'assets', 'app.ico');
 const OUT_RGBA = path.join(ROOT, 'assets', 'app-32.rgba');
 const SIZES = [16, 24, 32, 48, 256];

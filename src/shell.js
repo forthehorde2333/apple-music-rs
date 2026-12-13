@@ -2,14 +2,23 @@
   var ICONS = {
     min: '<svg viewBox="0 0 10 10"><path d="M0 5 H10"/></svg>',
     max: '<svg viewBox="0 0 10 10"><path d="M0.5 0.5 H9.5 V9.5 H0.5 Z"/></svg>',
-    restore: '<svg viewBox="0 0 10 10"><path d="M2.5 2.5 H9.5 V9.5 H2.5 Z"/><path d="M0.5 0.5 H7.5 V1.5"/><path d="M0.5 0.5 V7.5 H1.5"/></svg>',
+    restore: '<svg viewBox="0 0 10 10"><path d="M2.5 2.5 H9.5 V9.5 H2.5 Z"/><path d="M0.5 0.5 H7.5"/><path d="M0.5 0.5 V7.5"/></svg>',
     close: '<svg viewBox="0 0 10 10"><path d="M0 0 L10 10 M10 0 L0 10"/></svg>'
   };
 
   function mount() {
+    // wry 在 Windows 上把脚本注入所有 frame。iframe 内不能画标题栏，
+    // 否则登录/授权弹窗里会出现重复的三个按钮。
+    if (window.top !== window.self) return;
     if (document.getElementById('__shell_titlebar')) return;
     var root = document.documentElement;
     if (!root) return;
+
+    // 压扁规则只作用主站：登录页（idmsa/appleid/account）是传统滚动页，
+    // 全局 overflow:hidden 会让登录表单在最小窗口下无法滚动。
+    if (location.host === 'music.apple.com') {
+      root.classList.add('shell-squash');
+    }
 
     var style = document.createElement('style');
     style.id = '__shell_style';

@@ -102,3 +102,43 @@ body {
 **代价**：依赖 Apple 的类名 `.body-container` / `.app-container`。如果 Apple 改版重命名，这条规则失效，底部裁剪会回来。这与 AGENTS.md 里「驱动 Apple DOM 是死路」的教训相关，但**这里只是加 CSS 约束，不依赖内容和结构**，比点击 DOM 稳健得多——类名改了只是修 bug 失效，不会静默产生错误行为。
 
 **验证数据**：`scrollH 800 / clientH 800`，`bodyContainer {top:32, bottom:800, h:768}`，`appContainer` 相同。
+
+---
+
+## 代码审查后的修复（reviewer2）
+
+reviewer2 审查了 `81704bd..ef62170`，报出 7 条 Important + 9 条 Minor。重新分级后修复如下。
+
+### 已修（Important）
+
+- **iframe 重复标题栏**：wry 在 Windows 上把脚本注入所有 frame。`shell.js` 的 `mount()` 加 `if (window.top !== window.self) return;`。加了回归测试 `script_skips_iframes`。
+- **登录页无法滚动**：全局 `overflow:hidden` + `height:100vh` 会截断 idmsa/appleid 等传统滚动页。改成只在 `location.host === 'music.apple.com'` 时给 `html` 加 `.shell-squash` class，压扁规则全部限定在 `html.shell-squash` 下。加了回归测试 `squash_is_scoped_to_main_site`。实测主站 `squash:true` 且 `scrollH===clientH===800`，说明修复后仍生效。
+- **刷新后图标不同步**：整页导航重建 DOM，新按钮默认「最大化」。在 `Inject` 分支补 `set_maximized_state(&webview, window.is_maximized())`。
+- **build.rs 吞错误**：`let _ = compile(...)` 改为 `if let Err(e) = compile(...).manifest_optional() { panic!(...) }`，并补两条 `rerun-if-changed`。
+- **硬编码图标路径**：`build-icon.cjs` 改成从仓库内 `assets/icon-source/` 读，可用 `ICON_SRC` 覆盖；源图已拷进仓库，脚本可移植。
+- **注释与实现打架**：`webview.rs` 外链拦截注释原写「交给系统浏览器」，实际只 `eprintln!`。改成如实描述「release 无控制台，点外链无反应，记为已知限制」。
+
+### 已修（Minor）
+
+- restore 图标改成纯 L 形（去掉两个 1px 凸起）
+- `.body-container` / `.app-container` 限定为 `body >` 直接子元素
+- `app.rc` 的 `IDI_ICON1` 改成数字 ID `1`（避免 RC2104）
+- 最小化时跳过 `Resized` 图标同步（tao 会把 MAXIMIZED 标志写成 false）
+
+### 已移除（自查发现）
+
+- **事件循环阻塞 2 秒**：debug 探针里的 `std::thread::sleep(2000)` 会卡住 UI 线程，且是死代码。整体移除（commit ef62170）。
+
+### 未修（记入后续）
+
+- **Important 7**：titlebar 的 drag 区可能盖住 Apple 的 `position:fixed` 顶部元素。需要实测播放页/搜索页，若真遮挡需改 `drag_window()` 方案。本次只记观察项。
+- **Minor 2**：双线性缩放未预乘 alpha，48/256 档有轻微灰蓝边。alpha 很低，视觉影响小。
+- **Minor 4**：`app_icon()` 调两次创建两个 HICON。可用 `with_taskbar_icon` 一次设好，但当前实现功能正确、开销可忽略。
+- **Minor 8**：第二实例静默退出。README 已记为已知限制。
+- **Minor 9**：ICON_BIG 只有 32×32，150% DPI 下可能发虚。待用户肉眼确认（与 R7 同类）。
+
+### 审查确认三条 Ruling 正确
+
+- Ruling 1 正确，但依赖面比记录大（通用类名 + 全局 overflow），已通过 class 限定收窄。
+- Ruling 2 正确，无异议。
+- Ruling 3 正确，但更优解是 `with_taskbar_icon`（记入 Minor 4，未改）。
