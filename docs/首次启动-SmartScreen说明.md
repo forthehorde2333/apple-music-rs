@@ -17,7 +17,7 @@
 
 ## 怎么做（点一次，以后不再提示）
 
-1. 确认你打开的 exe 来自这个项目目录：`D:\Atlas\dsh\apple-music-rs\dist\apple-music-rs.exe`
+1. 确认你打开的 exe 来自这个项目目录：`<repo>\dist\apple-music-rs.exe`
 2. 在蓝色窗口里点 **仍要运行**
 3. 程序正常启动后，Windows 会记住这个文件的决定，以后双击不会再提示
 
@@ -28,7 +28,7 @@
 极少数情况下点完没反应，可以手动解除本机阻断：
 
 ```powershell
-Unblock-File "D:\Atlas\dsh\apple-music-rs\dist\apple-music-rs.exe"
+Unblock-File "<repo>\dist\apple-music-rs.exe"
 ```
 
 然后重新双击。

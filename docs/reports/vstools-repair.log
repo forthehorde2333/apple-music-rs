@@ -1,6 +1,0 @@
-=== 用 vs_installer 直接 repair ===
-参数串: repair --installPath "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools" --quiet --norestart
-repair 退出码: 5007
-=== 验证 ===
-isComplete: 
-link.exe 仍无

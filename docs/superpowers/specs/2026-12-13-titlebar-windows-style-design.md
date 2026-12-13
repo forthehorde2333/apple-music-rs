@@ -321,8 +321,8 @@ WebView2 官方文档只承诺三件事：拖动、右键系统菜单、双击�
 
 | 文件 | 尺寸 | 用途 |
 |---|---|---|
-| `D:\Atlas\dsh\apple-music-desktop\resources\favicon-180.png` | 180×180 | **主源**，红粉渐变圆角方块 + 白色双音符 |
-| `D:\Atlas\dsh\apple-music-desktop\resources\favicon-32.png` | 32×32 | 16/32 档的原始像素 |
+| `<旧项目>\resources\favicon-180.png` | 180×180 | **主源**，红粉渐变圆角方块 + 白色双音符 |
+| `<旧项目>\resources\favicon-32.png` | 32×32 | 16/32 档的原始像素 |
 
 选它而不是 `music.apple.com` 的官方 favicon（白底黑音符），因为：
 

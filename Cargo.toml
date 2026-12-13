@@ -2,6 +2,13 @@
 name = "apple-music-rs"
 version = "0.1.0"
 edition = "2021"
+description = "用 Rust + WebView2 做的 Apple Music 桌面壳，无边框窗口、托盘常驻、歌继续放"
+license = "MIT"
+repository = "https://github.com/<your-name>/apple-music-rs"
+readme = "README.md"
+keywords = ["apple-music", "webview2", "wry", "tauri", "desktop"]
+categories = ["gui"]
+rust-version = "1.85"
 
 [dependencies]
 wry = "=0.58.2"

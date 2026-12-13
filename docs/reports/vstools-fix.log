@@ -1,5 +1,0 @@
-=== 修正方案：不传 --installPath，用安装器默认路径 ===
-参数: modify --quiet --norestart --nocache --add Microsoft.VisualStudio.Workload.VCTools --add Microsoft.VisualStudio.Component.VC.Tools.x86.x64 --add Microsoft.VisualStudio.Component.Windows11SDK.22621
-退出码: 0
-=== 验证 ===
-link.exe 仍无

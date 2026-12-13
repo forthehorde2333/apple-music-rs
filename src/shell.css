@@ -11,26 +11,23 @@
         overflow: hidden !important;
       }
 
-      /* 让 Apple 自己的滚动容器不要因为我们的固定层产生错位 */
-      #__shell_titlebar {
-        pointer-events: none;  /* 让点击穿透到下面的 Apple 页面，除了按钮 */
-      }
-      #__shell_controls {
-        pointer-events: auto;
-      }
-      /* 标题栏：32px 高，整条可拖动，按钮在右侧 */
+      /* 标题栏：32px 高，整条可拖动，按钮在右侧。
+         pointer-events:none 让空白区点击穿透到下面的 Apple 页面，
+         否则它作为浮层会挡住顶部 32px 内的所有交互。 */
       #__shell_titlebar {
         position: fixed; top: 0; left: 0; right: 0; height: __H__px;
         display: flex; justify-content: flex-end; align-items: stretch;
         app-region: drag; -webkit-app-region: drag;
         z-index: 2147483646;
         background: transparent;
+        pointer-events: none;
       }
 
-      /* 按钮容器：不吃拖动，避免点按钮变成拖窗口 */
+      /* 按钮容器：不吃拖动（避免点按钮变成拖窗口），并恢复可点击 */
       #__shell_controls {
         display: flex;
         app-region: no-drag; -webkit-app-region: no-drag;
+        pointer-events: auto;
       }
 
       /* Windows 11 标准窗口按钮 */

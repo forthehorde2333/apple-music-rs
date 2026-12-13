@@ -1,3 +1,8 @@
 /target
 /data
 /dist
+
+# 内部开发台账与调试日志：本地保留，不上传
+.superpowers/
+docs/reports/*.log
+docs/reports/task4-fixed.png

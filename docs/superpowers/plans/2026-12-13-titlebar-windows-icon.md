@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - 标题栏高度 **32px**，按钮 **46×32px**，ICO 尺寸 **16/24/32/48/256**
-- 图标源：`D:\Atlas\dsh\apple-music-desktop\resources\favicon-180.png`（180×180）
+- 图标源：`<旧项目>\resources\favicon-180.png`（180×180）
 - `html` 必须同时有 `padding-top: 32px !important`、`box-sizing: border-box !important`、`height: 100% !important` —— 三个属性缺一即退回 40px 裁剪 bug
 - 按钮图形用**内联 SVG**，不用 Unicode 字符，不引入图标库
 - 按钮 `aria-label` 用中文：`最小化` / `最大化` / `还原` / `关闭`
@@ -92,7 +92,7 @@ fn titlebar_height_is_32() {
 - [ ] **Step 2: 运行测试，确认失败**
 
 ```powershell
-cd D:\Atlas\dsh\apple-music-rs
+cd <repo>
 cargo test inject 2>&1 | Select-String "test result|error"
 ```
 
@@ -148,11 +148,11 @@ cargo test inject 2>&1 | Select-String "test result"
 Get-Process -Name "apple-music-rs","msedgewebview2" -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Seconds 2
 $env:PATH = "$env:USERPROFILE\.cargo\bin;" + $env:PATH
-Set-Location "D:\Atlas\dsh\apple-music-rs"
+Set-Location "<repo>"
 cargo build 2>&1 | Select-Object -Last 1
-$out = "D:\Atlas\dsh\apple-music-rs\docs\reports\task1-overflow.log"
+$out = "<repo>\docs\reports\task1-overflow.log"
 Remove-Item $out -ErrorAction SilentlyContinue
-$res = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = "cmd /c `"D:\Atlas\dsh\apple-music-rs\target\debug\apple-music-rs.exe 2>`"$out`"`""; CurrentDirectory = "D:\Atlas\dsh\apple-music-rs" }
+$res = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = "cmd /c `"<repo>\target\debug\apple-music-rs.exe 2>`"$out`"`""; CurrentDirectory = "<repo>" }
 Start-Sleep -Seconds 22
 Get-Content $out | Select-String "amrs-dom"
 Get-Process -Name "apple-music-rs","msedgewebview2" -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -431,11 +431,11 @@ cargo build 2>&1 | Select-String "warning:" | Measure-Object | Select -ExpandPro
 Get-Process -Name "apple-music-rs","msedgewebview2" -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Seconds 2
 $env:PATH = "$env:USERPROFILE\.cargo\bin;" + $env:PATH
-Set-Location "D:\Atlas\dsh\apple-music-rs"
+Set-Location "<repo>"
 cargo build 2>&1 | Select-Object -Last 1
-$out = "D:\Atlas\dsh\apple-music-rs\docs\reports\task2-dom.log"
+$out = "<repo>\docs\reports\task2-dom.log"
 Remove-Item $out -ErrorAction SilentlyContinue
-$res = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = "cmd /c `"D:\Atlas\dsh\apple-music-rs\target\debug\apple-music-rs.exe 2>`"$out`"`""; CurrentDirectory = "D:\Atlas\dsh\apple-music-rs" }
+$res = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = "cmd /c `"<repo>\target\debug\apple-music-rs.exe 2>`"$out`"`""; CurrentDirectory = "<repo>" }
 Start-Sleep -Seconds 22
 Get-Content $out | Select-String "amrs-dom"
 Get-Process -Name "apple-music-rs","msedgewebview2" -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -670,7 +670,7 @@ git commit -m "feat: add reload page to tray menu with separator"
 - Create: `assets/app-32.rgba`（脚本产物）
 
 **Interfaces:**
-- Consumes: `D:\Atlas\dsh\apple-music-desktop\resources\favicon-180.png`、`favicon-32.png`
+- Consumes: `<旧项目>\resources\favicon-180.png`、`favicon-32.png`
 - Produces: `assets/app.ico`（5 档）、`assets/app-32.rgba`（4096 字节）
 
 这是纯脚本任务，无 Rust 代码，可在 Task 6 之前独立完成并验证。
@@ -702,14 +702,14 @@ ICONDIRENTRY × 5:
 - [ ] **Step 2: 运行脚本**
 
 ```powershell
-cd D:\Atlas\dsh\apple-music-rs
+cd <repo>
 node scripts/build-icon.cjs
 ```
 
 - [ ] **Step 3: 验证产物**
 
 ```powershell
-$ico = [System.IO.File]::ReadAllBytes("D:\Atlas\dsh\apple-music-rs\assets\app.ico")
+$ico = [System.IO.File]::ReadAllBytes("<repo>\assets\app.ico")
 $count = [BitConverter]::ToUInt16($ico, 4)
 "图像数量: $count"
 for ($i = 0; $i -lt $count; $i++) {
@@ -718,7 +718,7 @@ for ($i = 0; $i -lt $count; $i++) {
   $h = if ($ico[$off+1] -eq 0) { 256 } else { $ico[$off+1] }
   Write-Output "  ${w}x${h}"
 }
-"rgba 大小: " + (Get-Item "D:\Atlas\dsh\apple-music-rs\assets\app-32.rgba").Length
+"rgba 大小: " + (Get-Item "<repo>\assets\app-32.rgba").Length
 ```
 
 **判据**：图像数量 5，尺寸依次含 16/24/32/48/256，rgba 大小 4096。
@@ -793,10 +793,10 @@ Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter "rc.
 
 ```powershell
 Add-Type -AssemblyName System.Drawing
-$ico = [System.Drawing.Icon]::ExtractAssociatedIcon("D:\Atlas\dsh\apple-music-rs\target\release\apple-music-rs.exe")
+$ico = [System.Drawing.Icon]::ExtractAssociatedIcon("<repo>\target\release\apple-music-rs.exe")
 "尺寸: " + $ico.Width + "x" + $ico.Height
 $bmp = $ico.ToBitmap()
-$bmp.Save("D:\Atlas\dsh\apple-music-rs\docs\reports\exe-icon.png", [System.Drawing.Imaging.ImageFormat]::Png)
+$bmp.Save("<repo>\docs\reports\exe-icon.png", [System.Drawing.Imaging.ImageFormat]::Png)
 ```
 
 用 `read_image` 看 `docs/reports/exe-icon.png`，**必须是红底图标，不能是默认白色窗口图标**。
@@ -847,7 +847,7 @@ pub fn create(event_loop: &EventLoop<crate::app::UserEvent>) -> Result<Window, A
 cargo build --release 2>&1 | Select-String "warning:" | Measure-Object | Select -ExpandProperty Count
 Get-Process -Name "apple-music-rs","msedgewebview2" -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Seconds 2
-$res = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = "D:\Atlas\dsh\apple-music-rs\target\release\apple-music-rs.exe"; CurrentDirectory = "D:\Atlas\dsh\apple-music-rs" }
+$res = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = "<repo>\target\release\apple-music-rs.exe"; CurrentDirectory = "<repo>" }
 Start-Sleep -Seconds 18
 "进程存活: " + [bool](Get-CimInstance Win32_Process -Filter "Name='apple-music-rs.exe'" -ErrorAction SilentlyContinue)
 ```
@@ -897,7 +897,7 @@ cargo build --release 2>&1 | Select-String "warning:" | Measure-Object | Select 
 先确认无引用：
 
 ```powershell
-Set-Location "D:\Atlas\dsh\apple-music-rs"
+Set-Location "<repo>"
 Get-ChildItem src -Recurse -Include *.rs | Select-String "tray-icon"
 ```
 
@@ -929,7 +929,7 @@ git commit -m "feat: use red Apple Music icon for tray"
 - [ ] **Step 1: 跑全量验证**
 
 ```powershell
-cd D:\Atlas\dsh\apple-music-rs
+cd <repo>
 cargo test 2>&1 | Select-String "test result"
 cargo build --release 2>&1 | Select-String "warning:" | Measure-Object | Select -ExpandProperty Count
 "{0:N2} MB" -f ((Get-Item "target\release\apple-music-rs.exe").Length/1MB)
@@ -967,7 +967,7 @@ JSON.stringify({
 - [ ] **Step 3: 图标验证 I1–I7**
 
 ```powershell
-$ico = [System.IO.File]::ReadAllBytes("D:\Atlas\dsh\apple-music-rs\assets\app.ico")
+$ico = [System.IO.File]::ReadAllBytes("<repo>\assets\app.ico")
 "ICO 图像数: " + [BitConverter]::ToUInt16($ico, 4)
 ```
 

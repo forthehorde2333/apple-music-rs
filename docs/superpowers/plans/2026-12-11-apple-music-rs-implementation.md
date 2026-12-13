@@ -65,7 +65,7 @@
 - [ ] **Step 1: 创建项目**
 
 ```powershell
-cd D:\Atlas\dsh\apple-music-rs
+cd <repo>
 cargo init --name apple-music-rs
 ```
 
@@ -1213,7 +1213,7 @@ Expected:
 - [ ] 关窗口缩托盘，歌继续放（目标 3）
 - [ ] 键盘媒体键生效（目标 4）
 - [ ] 任务栏媒体浮层显示歌名封面（目标 5）
-- [ ] 整个文件夹拷到 `D:\tmp\amrs-test`，登录态还在（目标 6）
+- [ ] 整个文件夹拷到 `<临时目录>`，登录态还在（目标 6）
 - [ ] exe 体积 < 10 MB（目标 7）
 - [ ] `cargo build` 无 warning，`cargo clippy` 无 error（目标 8）
 - [ ] 代码行数 `Get-ChildItem src -Recurse -Filter *.rs | Get-Content | Measure-Object -Line` < 1500

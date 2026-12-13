@@ -415,7 +415,7 @@ WebView2 会自动把网页的 `navigator.mediaSession` 桥接到 Windows SMTC�
 
 Chromium 系（含 WebView2）的 cookie 用 **DPAPI 用户级密钥**加密，密钥存在 UDF 的 `Local State` 文件里 `os_crypt.encrypted_key` 字段。
 
-实测（spike 的 UDF `D:\Atlas\dsh\webview2-spike\bin\Release\net7.0-windows\webview2-spike.exe.WebView2\EBWebView\Local State`）：`os_crypt.encrypted_key` 解码后前 5 字节是 `44 50 41 50 49`（即 `DPAPI`），且无 `app_bound_encrypted_key`。
+实测（spike 的 UDF `<spike>\bin\Release\net7.0-windows\webview2-spike.exe.WebView2\EBWebView\Local State`）：`os_crypt.encrypted_key` 解码后前 5 字节是 `44 50 41 50 49`（即 `DPAPI`），且无 `app_bound_encrypted_key`。
 
 该密钥由当前 Windows 用户的凭据派生，**换机器或换 Windows 用户就解不开**，cookie 全部作废。
 
@@ -433,7 +433,7 @@ Chromium 系（含 WebView2）的 cookie 用 **DPAPI 用户级密钥**加密，�
 
 ### 对验收的影响
 
-目标 6 的验收方式是：**把整个文件夹从 `D:\Atlas\dsh\apple-music-rs` 拷到 `D:\tmp\amrs-test`，双击 exe，登录态还在**。
+目标 6 的验收方式是：**把整个文件夹从 `<repo>` 拷到 `<临时目录>`，双击 exe，登录态还在**。
 不验「拷到另一台机器」。
 
 ---
@@ -545,7 +545,7 @@ wry 在 `CreateCoreWebView2EnvironmentWithOptions` 里写死传 `PCWSTR::null()`
 | 登录态 | 绿色版 `./data` | Q21 |
 | 工具链 | rsproxy.cn 镜像装 rustup | Q22 |
 | 旧项目 | 归档改名为 `apple-music-desktop-archived` | Q23 |
-| 位置 | `D:\Atlas\dsh\apple-music-rs` | Q24 |
+| 位置 | `<repo>` | Q24 |
 | 启动 | 双击 exe + 桌面快捷方式，不开机自启 | Q25 |
 | 关闭 | 缩到托盘，歌继续放 | Q26 |
 | 悬浮条 | 砍掉 | Q12 |
