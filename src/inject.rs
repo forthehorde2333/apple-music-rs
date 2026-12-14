@@ -94,14 +94,20 @@ mod tests {
         assert!(!s.contains("visibility: hidden"), "按钮必须常显");
     }
 
-    /// 回归：底部 32px 裁剪。
+    /// 回归：标题栏必须是浮层，不能占布局。
     ///
-    /// 实测三次才找对：padding 加在 html 上、padding 加在 body 上加 box-sizing、
-    /// border 占位，三种都失败，因为 Apple 的 .body-container 用 min-height:100%，
-    /// 百分比高度解析成父元素 content box，任何「让父元素留空间」的做法都被忽略。
-    /// 唯一有效的是直接压子容器：min-height:0 + height:100%。
+    /// 历史：底部 32px 裁剪试过三次都不对——padding 加在 html 上、padding 加在 body
+    /// 上加 box-sizing、border 占位。根因是 Apple 的 `.scrollable-page` 用 100vh
+    /// 算高度，vh 永远等于整个视口，任何「让父元素留空间」的做法都无效。
+    ///
+    /// 最终方案（见 `shell.css` 的 `html.shell-squash`）：完全不碰布局，
+    /// 标题栏 `position: fixed` 浮在页面上，`pointer-events: none` 让空白区穿透。
+    ///
+    /// 注意：本测试只能验证「CSS 里有这两条规则」，无法验证「真的不溢出」——
+    /// 后者是布局计算结果，必须靠 DOM 探针读 `.scrollable-page` 的 bottom 与
+    /// `window.innerHeight` 比较。
     #[test]
-    fn padding_does_not_overflow() {
+    fn titlebar_is_fixed_overlay_and_click_through() {
         let s = initialization_script();
         assert!(
             s.contains("position: fixed"),
@@ -110,6 +116,16 @@ mod tests {
         assert!(
             s.contains("pointer-events: none"),
             "标题栏空白区必须让点击穿透"
+        );
+        // 负向断言：已知的三种失败方案不得出现在 CSS 里。
+        // 它们曾经都试过并且都失败，若被重新引入应当立刻变红。
+        assert!(
+            !s.contains("html { padding-top"),
+            "不得用 html padding 占位（会因 100vh 导致底部裁剪）"
+        );
+        assert!(
+            !s.contains("body { padding-top"),
+            "不得用 body padding 占位（同样会因 100vh 失败）"
         );
     }
 
