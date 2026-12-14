@@ -201,6 +201,21 @@ function main() {
   console.log('读取 32x32:', SRC32);
   const small = readPng(SRC32);
 
+  // 源图尺寸必须与预期严格一致。
+  // 若 favicon-32.png 被换成别的尺寸，app-32.rgba 的长度会错，
+  // 而 Rust 侧 TRAY_ICON_SIZE / APP_ICON_SIZE 硬编码 32，
+  // Icon::from_rgba 会返回 BadIcon 导致启动崩溃（window.rs:22 是致命错误）。
+  if (small.w !== 32 || small.h !== 32) {
+    throw new Error(
+      'favicon-32.png 必须是 32x32，实际 ' + small.w + 'x' + small.h
+    );
+  }
+  if (big.w !== 180 || big.h !== 180) {
+    throw new Error(
+      'favicon-180.png 必须是 180x180，实际 ' + big.w + 'x' + big.h
+    );
+  }
+
   const entries = [];
   for (const size of SIZES) {
     let rgba;
