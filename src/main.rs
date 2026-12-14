@@ -140,6 +140,13 @@ fn real_main() -> Result<(), error::AppError> {
 
     // 注入完全由 on_page_load_handler 驱动，不再需要定时器轮询。
     // 事件循环保持 Wait（空闲时不唤醒，CPU 才能真正休息）。
+    //
+    // 隐式契约：Rust 侧不存在任何定时任务。ControlFlow::Wait 让 GetMessageW 永久阻塞，
+    // 没有消息时事件循环完全不醒。任何「N 秒后重试 / 轮询 / 超时」的需求都不能靠这里
+    // 实现，必须改成事件驱动（WebView2 回调、tray 事件、或 WaitUntil + 显式唤醒）。
+    //
+    // 唯一的定时器在 shell.js 的 toast 自动隐藏，它跑在 WebView2 渲染进程，
+    // 不依赖本事件循环，所以即使这里永久阻塞也照常触发。
     let mut last_maximized = window.is_maximized();
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
