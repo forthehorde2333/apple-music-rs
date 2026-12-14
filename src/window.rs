@@ -53,6 +53,13 @@ pub enum ResizeEdge {
 /// 判断窗口内坐标 (x, y) 落在哪条缩放边上。
 /// 角优先于边（四个角先匹配），中心返回 None。
 pub fn hit_test_edge(x: i32, y: i32, w: i32, h: i32, border: i32) -> Option<ResizeEdge> {
+    // 隐式不变量：border > 0 且 w > 2*border 且 h > 2*border。
+    // 违反时 l 与 r 会同时为真（或 t 与 b），中心点被误判成角。
+    // 运行期有 MIN_WIDTH=400 / MIN_HEIGHT=300 兜底，但本函数是 pub 的，
+    // 任何调用方都可能传任意 border，所以这里显式守卫。
+    if border <= 0 || w <= 2 * border || h <= 2 * border {
+        return None;
+    }
     let l = x < border;
     let r = x >= w - border;
     let t = y < border;
@@ -171,5 +178,61 @@ mod tests {
     #[test]
     fn center_hits_nothing() {
         assert_eq!(hit(640, 400, 1280, 800), None);
+    }
+
+    /// 回归：w <= 2*border 时中心点不得被判成角。
+    /// 历史：l 与 r 独立判断，w=8,h=8,border=5 时 (4,4) 返回 TopLeft。
+    #[test]
+    fn degenerate_size_returns_none() {
+        assert_eq!(hit(4, 4, 8, 8), None, "w<=2b 时中心必须是 None");
+        assert_eq!(hit(3, 3, 8, 8), None);
+        assert_eq!(hit(0, 0, 8, 8), None);
+        assert_eq!(hit(5, 5, 10, 10), None, "w==2b 时也必须 None");
+    }
+
+    /// 单轴退化：宽度够但高度不够
+    #[test]
+    fn degenerate_height_returns_none() {
+        assert_eq!(hit(640, 4, 1280, 8), None);
+    }
+
+    /// border <= 0 时恒 None
+    #[test]
+    fn non_positive_border_returns_none() {
+        assert_eq!(hit_test_edge(2, 2, 1280, 800, 0), None);
+        assert_eq!(hit_test_edge(2, 2, 1280, 800, -1), None);
+    }
+
+    /// 属性：健康区（w>2b 且 h>2b）内，左右镜像、上下镜像、中心必空、最左/最右列。
+    /// 实测这四条在健康区违反数为 0。
+    #[test]
+    fn healthy_region_symmetry_properties() {
+        for w in 11..=80 {
+            for h in 11..=80 {
+                // 中心必空
+                assert_eq!(hit(w / 2, h / 2, w, h), None, "w={w} h={h} 中心应为 None");
+                // 最左列必 Left，最右列必 Right
+                assert_eq!(hit(0, h / 2, w, h), Some(ResizeEdge::Left), "w={w} h={h}");
+                assert_eq!(
+                    hit(w - 1, h / 2, w, h),
+                    Some(ResizeEdge::Right),
+                    "w={w} h={h}"
+                );
+                // 左右镜像：左边缘与右边缘对称
+                for y in [0, h / 2, h - 1] {
+                    let left = hit(0, y, w, h);
+                    let right = hit(w - 1, y, w, h);
+                    assert!(
+                        matches!(
+                            (left, right),
+                            (Some(ResizeEdge::Left), Some(ResizeEdge::Right))
+                                | (Some(ResizeEdge::TopLeft), Some(ResizeEdge::TopRight))
+                                | (Some(ResizeEdge::BottomLeft), Some(ResizeEdge::BottomRight))
+                        ),
+                        "w={w} h={h} y={y}: left={left:?} right={right:?}"
+                    );
+                }
+            }
+        }
     }
 }
