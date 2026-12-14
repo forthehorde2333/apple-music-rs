@@ -3,6 +3,12 @@ pub enum WindowCmd {
     Close,
     Minimize,
     ToggleMaximize,
+    /// 备用拖动通道，当前**未接线**。
+    ///
+    /// 正常拖动由 CSS `app-region: drag` 交给 WebView2 原生处理，不经过 IPC。
+    /// 这条链路是 app-region 失效时的兜底（设计文档 Q30 三级降级方案第三级）。
+    /// `shell.js` 目前不发送 `{"cmd":"drag"}`，所以 `main.rs` 的 `drag_window()` 分支
+    /// 在生产路径上不可达。保留是为了留住这个设计意图，不是遗漏。
     Drag,
 }
 
