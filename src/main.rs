@@ -145,8 +145,9 @@ fn real_main() -> Result<(), error::AppError> {
     // 没有消息时事件循环完全不醒。任何「N 秒后重试 / 轮询 / 超时」的需求都不能靠这里
     // 实现，必须改成事件驱动（WebView2 回调、tray 事件、或 WaitUntil + 显式唤醒）。
     //
-    // 唯一的定时器在 shell.js 的 toast 自动隐藏，它跑在 WebView2 渲染进程，
-    // 不依赖本事件循环，所以即使这里永久阻塞也照常触发。
+    // 唯一的定时器在 `src/shell.js` 的 `setTimeout(..., 6000)`（toast 自动隐藏），
+    // 它跑在 WebView2 渲染进程，不依赖本事件循环，所以即使这里永久阻塞也照常触发。
+    // 这里不写死行号：shell.js 改动会让行号失效，用 `setTimeout` + `6000` 检索即可。
     let mut last_maximized = window.is_maximized();
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;

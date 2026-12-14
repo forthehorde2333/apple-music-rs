@@ -16,6 +16,24 @@ pub enum IpcCommand {
 ///
 /// 只做最小扫描：找到 `"cmd"` 键，跳过冒号与空白，读出下一个字符串字面量。
 /// 不处理嵌套、转义、重复键——这些形态本项目从不发送，按 Unknown 处理。
+///
+/// # 与 serde_json 的行为差异（实测，双向）
+///
+/// 本实现不是 serde_json 的严格子集，两侧都有差异。生产路径只有
+/// `shell.js` 的 `JSON.stringify({cmd: spec[0]})`，不会命中任何一行；
+/// 这里记录是为了让后来者知道边界在哪。
+///
+/// | 输入 | 本实现 | serde_json 版 |
+/// |---|---|---|
+/// | `{"cmd":"max"z}` | Maximize | Unknown（拒绝畸形） |
+/// | `{"msg":"cmd","cmd":"close"}` | Unknown（命中第一个 `"cmd"` 后跟的不是冒号） | Close |
+/// | `{"a":{"cmd":"close"}}` | Close（不识别嵌套） | Unknown |
+/// | `{"cmd":"drag","cmd":"close"}` | Drag（取第一个） | Close（取最后一个） |
+/// | `{"xcmd":"close"}` | Unknown | Unknown |
+/// | `{"cmd":123}` / `{"cmd":""}` | Unknown | Unknown |
+///
+/// 无 panic 风险：`&body[pos + key.len()..]` 与 `&rest[..end]` 的索引都落在
+/// UTF-8 字符边界上（`end` 取自 `"` 的字节位置，`key.len()` 是 ASCII 长度）。
 pub fn parse(body: &str) -> IpcCommand {
     match extract_cmd(body) {
         Some("close") => IpcCommand::Close,

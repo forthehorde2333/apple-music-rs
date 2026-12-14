@@ -121,6 +121,9 @@ pub fn is_hidden(window: &tao::window::Window) -> bool {
     }
     match window.outer_position() {
         Ok(p) => is_offscreen((p.x, p.y)),
+        // 在 Windows 上这条分支不可达：tao 的 `outer_position()` 实现是
+        // `get_window_rect(...).map(...).expect("Unexpected GetWindowRect failure")`，
+        // 失败时直接 panic 而不是返回 Err。保留它只为非 Windows 目标能编译。
         Err(_) => false,
     }
 }
@@ -129,16 +132,24 @@ pub fn is_hidden(window: &tao::window::Window) -> bool {
 mod tests {
     use super::*;
 
+    /// 不变量：`OFFSCREEN_POS` 必须远离可视区。
+    ///
+    /// 这不是行为测试——它无法因实现变更而失败。它固化的是「移出屏幕」的取值
+    /// 必须足够远（Windows 虚拟屏约 ±32767，-32000 在内侧但远在可视区外），
+    /// 防止有人把它改成一个「看起来像屏幕外」但实际可见的小负数。
     #[test]
     fn offscreen_position_is_far_outside_virtual_screen() {
-        // Windows 虚拟屏坐标范围约 ±32767，-32000 在内侧但远在可视区外
-        assert!(OFFSCREEN_POS.0 < -10000);
-        assert!(OFFSCREEN_POS.1 < -10000);
+        assert!(OFFSCREEN_POS.0 < -10000, "x 必须远离可视区");
+        assert!(OFFSCREEN_POS.1 < -10000, "y 必须远离可视区");
     }
 
+    /// 固化当前隐藏模式的选择（Q38：先 Invisible，实测停播才切 Offscreen）。
+    ///
+    /// 注意：这条断言**不**守护「Invisible 模式不调 set_outer_position」——
+    /// 那由 `hide()` 的 match 分支结构保证，单元测试无法在不创建真实窗口的情况下验证。
+    /// 切换 HIDE_MODE 时这条会变红，提醒你同步更新 Q38 的实测结论。
     #[test]
-    fn hide_mode_invisible_does_not_move_window() {
-        // Invisible 模式靠 set_visible(false)，不应依赖位置判断
+    fn current_hide_mode_is_invisible() {
         assert_eq!(HIDE_MODE, HideMode::Invisible);
     }
 

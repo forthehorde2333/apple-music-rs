@@ -181,9 +181,14 @@ mod tests {
         );
     }
 
+    /// 固化标题栏高度（Q2c 用户决策：完全照 Windows 11 的 32px）。
+    ///
+    /// 这不是行为测试，改 `TITLEBAR_HEIGHT` 会变红是刻意的——
+    /// 它是产品决策，不应被随手改动。CSS 里的 `__H__` 占位符由同一个常量填充，
+    /// 所以真正的一致性由 `initialization_script()` 保证。
     #[test]
-    fn titlebar_height_is_32() {
-        assert_eq!(TITLEBAR_HEIGHT, 32);
+    fn titlebar_height_matches_windows_11() {
+        assert_eq!(TITLEBAR_HEIGHT, 32, "Q2c 决策：Windows 11 标准标题栏高度");
     }
 
     #[test]
@@ -191,6 +196,27 @@ mod tests {
         let s = initialization_script();
         assert!(s.contains("app-region: drag"), "拖动区必须用 app-region");
         assert!(s.contains("app-region: no-drag"), "按钮必须 no-drag");
+    }
+
+    /// 标题栏同时有 `app-region: drag` 与 `pointer-events: none`，
+    /// 后者通常会让元素退出 CSS 命中测试，理论上可能吃掉拖动。
+    ///
+    /// **已实机验证（2026-12-14）不冲突**：模拟鼠标在标题栏空白区按下并移动，
+    /// 窗口位移 (96,94)，命中窗口类是 `Chrome_WidgetWin_0`（非渲染层）。
+    /// 对照：在页面内容区 (400,400) 做同样拖动，窗口位移 (0,0)。
+    /// 说明 WebView2 的 `app-region` 在 CSS 命中测试之前生效。
+    ///
+    /// 本测试只固化「两个属性必须同时存在」，实机行为无法在单元测试里复现。
+    #[test]
+    fn titlebar_keeps_drag_and_click_through_together() {
+        let s = initialization_script();
+        let rule =
+            extract_css_rule(&s, "#__shell_titlebar {").expect("必须存在 #__shell_titlebar 规则块");
+        assert!(rule.contains("app-region: drag"), "标题栏必须可拖");
+        assert!(
+            rule.contains("pointer-events: none"),
+            "标题栏空白区必须让点击穿透"
+        );
     }
 
     /// 回归：脚本必须等 DOM 就绪。曾因 appendChild 到 null 导致注入静默失败。

@@ -57,7 +57,13 @@ pub fn hit_test_edge(x: i32, y: i32, w: i32, h: i32, border: i32) -> Option<Resi
     // 违反时 l 与 r 会同时为真（或 t 与 b），中心点被误判成角。
     // 运行期有 MIN_WIDTH=400 / MIN_HEIGHT=300 兜底，但本函数是 pub 的，
     // 任何调用方都可能传任意 border，所以这里显式守卫。
-    if border <= 0 || w <= 2 * border || h <= 2 * border {
+    //
+    // 用 i64 做比较而不是 `w <= 2 * border`：后者在 border 接近 i32::MAX 时
+    // 会溢出（debug 下 panic，release 下回绕成负数让守卫静默失效）。
+    // 转 i64 后乘法不会溢出，且与原始条件严格等价（不能改用 `w / 2 <= border`，
+    // 那在 w 为奇数时会把健康区误判成退化区，例如 w=11,border=5）。
+    let border2 = 2 * border as i64;
+    if border <= 0 || (w as i64) <= border2 || (h as i64) <= border2 {
         return None;
     }
     let l = x < border;
@@ -214,8 +220,22 @@ mod tests {
         assert_eq!(hit_test_edge(2, 2, 1280, 800, -1), None);
     }
 
-    /// 属性：健康区（w>2b 且 h>2b）内，左右镜像、上下镜像、中心必空、最左/最右列。
-    /// 实测这四条在健康区违反数为 0。
+    /// 回归：border 接近 i32::MAX 时守卫不得溢出。
+    ///
+    /// 历史：守卫原写 `w <= 2 * border`，border = i32::MAX 时 debug 下 panic
+    /// （attempt to multiply with overflow），release 下回绕成 -2 让守卫静默失效。
+    #[test]
+    fn huge_border_does_not_overflow() {
+        assert_eq!(hit_test_edge(0, 0, 1280, 800, i32::MAX), None);
+        assert_eq!(hit_test_edge(0, 0, 1280, 800, i32::MAX / 2), None);
+        // 奇数宽度仍是健康区，不能被 `/2` 式的等价改写误伤
+        assert_eq!(hit_test_edge(0, 5, 11, 11, 5), Some(ResizeEdge::Left));
+    }
+
+    /// 属性：健康区（w>2b 且 h>2b）内四条不变量——
+    /// 中心必空、最左列必 Left、最右列必 Right、左右镜像对称；
+    /// 外加上下镜像对称（上边缘与下边缘成对出现）。
+    /// 实测这五条在健康区违反数为 0。
     #[test]
     fn healthy_region_symmetry_properties() {
         for w in 11..=80 {
@@ -241,6 +261,20 @@ mod tests {
                                 | (Some(ResizeEdge::BottomLeft), Some(ResizeEdge::BottomRight))
                         ),
                         "w={w} h={h} y={y}: left={left:?} right={right:?}"
+                    );
+                }
+                // 上下镜像：上边缘与下边缘对称（与左右镜像独立，防止某个角臂写错）
+                for x in [0, w / 2, w - 1] {
+                    let top = hit(x, 0, w, h);
+                    let bottom = hit(x, h - 1, w, h);
+                    assert!(
+                        matches!(
+                            (top, bottom),
+                            (Some(ResizeEdge::Top), Some(ResizeEdge::Bottom))
+                                | (Some(ResizeEdge::TopLeft), Some(ResizeEdge::BottomLeft))
+                                | (Some(ResizeEdge::TopRight), Some(ResizeEdge::BottomRight))
+                        ),
+                        "w={w} h={h} x={x}: top={top:?} bottom={bottom:?}"
                     );
                 }
             }

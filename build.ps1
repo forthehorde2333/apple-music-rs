@@ -23,6 +23,12 @@ Write-Host '完成: dist\Start Apple Music.cmd'
 
 # 生成 SHA256 校验文件，供用户核对下载完整性。
 # 放在 Release 页面一起发布，用户在本地 Get-FileHash 对比。
+#
+# 注意：这个哈希**不可复现**。PE 头里有编译时间戳（offset 264-267）和
+# build-id 段，同一份源码在不同时间构建会得到不同哈希（实测差 23 字节）。
+# 所以它的用途只有一个：校验「下载到的文件与 Release 页面声明的一致」，
+# 不能用来证明「这个 exe 确实由这份源码构建」。要后者得做可复现构建
+# （设 SOURCE_DATE_EPOCH 并 patch PE 时间戳），本项目不做。
 $hash = (Get-FileHash dist/apple-music-rs.exe -Algorithm SHA256).Hash
 $line = $hash + '  apple-music-rs.exe'
 Set-Content -Path dist/SHA256SUMS.txt -Value $line -Encoding ASCII
