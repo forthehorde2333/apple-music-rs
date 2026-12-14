@@ -133,7 +133,9 @@ apple-music-rs.exe
 data\          <- WebView2 user data (cookies, cache, Local Storage)
 ```
 
-**Limitation**: this directory **cannot be moved across machines**. WebView2 encrypts cookies with a Windows DPAPI key scoped to the user account, so a different machine or Windows user cannot decrypt it and you will have to sign in again. Moving it to another folder on the same machine is fine.
+**Limitation**: this directory **cannot be moved across machines**. WebView2 encrypts cookies with a Windows DPAPI key scoped to the user account, so a different machine or Windows user cannot decrypt it and you will have to sign in again.
+
+Moving `data\` to another folder **on the same machine** is fine — the DPAPI key still applies. But move it *together with* the exe: `data\` is resolved relative to the executable, not the working directory, so relocating only the `.exe` starts you fresh. Keep them side by side and your login survives.
 
 ## Known limitations
 

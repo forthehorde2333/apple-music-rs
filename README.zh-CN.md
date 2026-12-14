@@ -133,7 +133,9 @@ apple-music-rs.exe
 data\          ← WebView2 用户数据（cookie、缓存、Local Storage）
 ```
 
-**限制**：这个目录**不能跨机器搬**。WebView2 的 cookie 用 Windows DPAPI 用户级密钥加密，换机器或换 Windows 用户就解不开，需要重新登录。同机换目录（D 盘搬 E 盘）没问题。
+**限制**：这个目录**不能跨机器搬**。WebView2 的 cookie 用 Windows DPAPI 用户级密钥加密，换机器或换 Windows 用户就解不开，需要重新登录。
+
+同机换目录（D 盘搬 E 盘）本身没问题——DPAPI 密钥还在。但**必须连同 exe 一起搬**：`data\` 是相对 exe 位置解析的，不是相对工作目录。只把 exe 换个文件夹等于重新登录，两个一起搬才保得住。
 
 ## 已知限制
 
