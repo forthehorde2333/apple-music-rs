@@ -45,9 +45,18 @@ mod tests {
     }
 
     #[test]
-    fn ensure_fails_on_unwritable_path() {
-        let bad = std::path::PathBuf::from("Z:\\nonexistent\\data");
+    fn ensure_fails_when_parent_is_a_file() {
+        // 回归：不得依赖特定盘符不存在。
+        // 历史：原测试用 `Z:\nonexistent\data`，在任何映射了可写 Z: 盘的机器上会失败。
+        // 现改为「在一个文件下面建目录」——这在任何文件系统上都必然失败。
+        let dir = exe_dir().join(".test-paths-file-parent");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::write(&dir, b"x").expect("should create sentinel file");
+
+        let bad = dir.join("data");
         let err = ensure_writable(&bad).unwrap_err();
         assert!(matches!(err, AppError::DataDirNotWritable { .. }));
+
+        let _ = std::fs::remove_file(&dir);
     }
 }
