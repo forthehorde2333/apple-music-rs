@@ -50,10 +50,22 @@ pub const HIDE_MODE: HideMode = HideMode::Invisible;
 
 const OFFSCREEN_POS: (i32, i32) = (-32000, -32000);
 
+// `Offscreen` 模式隐藏前的位置，供 `show()` 恢复。
+//
+// 事件循环是单线程的，且 `hide`/`show` 都在事件循环线程上调用，
+// 所以用 thread_local 即可，不需要加锁。
+thread_local! {
+    static SAVED_POS: std::cell::Cell<Option<(i32, i32)>> = const { std::cell::Cell::new(None) };
+}
+
 pub fn hide(window: &tao::window::Window) {
     match HIDE_MODE {
         HideMode::Invisible => window.set_visible(false),
         HideMode::Offscreen => {
+            // 先记住当前位置，再移走。若读位置失败就不覆盖旧值。
+            if let Ok(p) = window.outer_position() {
+                SAVED_POS.with(|c| c.set(Some((p.x, p.y))));
+            }
             let _ = window.set_skip_taskbar(true);
             window.set_outer_position(tao::dpi::PhysicalPosition::new(
                 OFFSCREEN_POS.0,
@@ -70,7 +82,13 @@ pub fn show(window: &tao::window::Window) {
         HideMode::Invisible => window.set_visible(true),
         HideMode::Offscreen => {
             let _ = window.set_skip_taskbar(false);
-            window.set_outer_position(tao::dpi::PhysicalPosition::new(100, 100));
+            // 回到隐藏前的位置，而不是硬编码 (100,100)。
+            //
+            // 为什么必须记住位置：`is_hidden` 把「最小化」也判为隐藏（最小化窗口的
+            // GetWindowRect 也是 (-32000,-32000)），所以托盘 Toggle 会先走 show()。
+            // 若这里写死 (100,100)，用户每点一次托盘，窗口就被扔回左上角。
+            let pos = SAVED_POS.with(|c| c.get()).unwrap_or((100, 100));
+            window.set_outer_position(tao::dpi::PhysicalPosition::new(pos.0, pos.1));
         }
     }
     window.set_focus();
@@ -133,6 +151,23 @@ mod tests {
     fn is_offscreen_rejects_normal_position() {
         assert!(!is_offscreen((100, 100)));
         assert!(!is_offscreen((0, 0)));
+    }
+
+    #[test]
+    fn saved_pos_defaults_to_none_before_any_hide() {
+        // show() 在从未 hide 过时会回退到 (100,100)；这里只验证初值是 None，
+        // 证明「没有保存过位置」与「保存了 (0,0)」是可区分的。
+        let v = SAVED_POS.with(|c| c.get());
+        assert_eq!(v, None);
+    }
+
+    #[test]
+    fn saved_pos_roundtrips() {
+        // 模拟 hide() 保存、show() 读取的往返。
+        SAVED_POS.with(|c| c.set(Some((640, 480))));
+        assert_eq!(SAVED_POS.with(|c| c.get()), Some((640, 480)));
+        // 复位，避免影响同一进程内的其他测试
+        SAVED_POS.with(|c| c.set(None));
     }
 
     #[test]

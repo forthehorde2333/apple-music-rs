@@ -23,6 +23,17 @@ pub fn initialization_script() -> String {
 mod tests {
     use super::*;
 
+    /// 从整段 CSS 里截出某条规则块的内容（从 `selector {` 到匹配的 `}`）。
+    ///
+    /// 用于把断言限定在目标规则内部——否则 `position: fixed` 这类属性会被
+    /// 其他规则（如 `#__shell_toast`）满足，断言变成假测试。
+    fn extract_css_rule<'a>(css: &'a str, selector_with_brace: &str) -> Option<&'a str> {
+        let start = css.find(selector_with_brace)?;
+        let body_start = start + selector_with_brace.len();
+        let body_end = css[body_start..].find('}')? + body_start;
+        Some(&css[body_start..body_end])
+    }
+
     #[test]
     fn script_is_idempotent() {
         let s = initialization_script();
@@ -109,12 +120,17 @@ mod tests {
     #[test]
     fn titlebar_is_fixed_overlay_and_click_through() {
         let s = initialization_script();
+        // 必须把断言限定在 `#__shell_titlebar` 这条规则内部。
+        // 全局搜 `position: fixed` 是假测试：`#__shell_toast` 也有这条属性，
+        // 把标题栏改成 `position: absolute` 时测试照样通过（已用变异实验证实）。
+        let titlebar_rule = extract_css_rule(&s, "#__shell_titlebar {")
+            .expect("CSS 里必须存在 #__shell_titlebar 规则块");
         assert!(
-            s.contains("position: fixed"),
-            "标题栏必须浮在页面上不占布局"
+            titlebar_rule.contains("position: fixed"),
+            "标题栏自身必须 position: fixed 浮在页面上不占布局"
         );
         assert!(
-            s.contains("pointer-events: none"),
+            titlebar_rule.contains("pointer-events: none"),
             "标题栏空白区必须让点击穿透"
         );
         // 负向断言：已知的三种失败方案不得出现在 CSS 里。

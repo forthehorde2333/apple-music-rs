@@ -196,9 +196,20 @@ mod tests {
         assert_eq!(hit(640, 4, 1280, 8), None);
     }
 
-    /// border <= 0 时恒 None
+    /// border <= 0 时恒 None。
+    ///
+    /// 注意：`(2,2,1280,800,-1)` 这类输入**测不到** `border <= 0` 这半条守卫——
+    /// x=2 不小于 border=-1，8 个臂全不匹配，碰巧落到 `_ => None`。
+    /// 必须用 x < border 的坐标（如 x=-5, border=-1）才能让「左边缘」为真，
+    /// 从而暴露缺少守卫时的误判。
     #[test]
     fn non_positive_border_returns_none() {
+        // 真正覆盖 `border <= 0` 分支：无守卫时 x=-5 < border=-1 会返回 Some(Left)
+        assert_eq!(
+            hit_test_edge(-5, 400, 1280, 800, -1),
+            None,
+            "负 border 时 x<border 会误判 Left"
+        );
         assert_eq!(hit_test_edge(2, 2, 1280, 800, 0), None);
         assert_eq!(hit_test_edge(2, 2, 1280, 800, -1), None);
     }
