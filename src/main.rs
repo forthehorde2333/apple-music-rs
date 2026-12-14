@@ -20,7 +20,7 @@ use tao::event_loop::{ControlFlow, EventLoopBuilder};
 /// - `Err(_)` 创建失败（权限等），必须报错而不是假装「已在运行」
 #[cfg(windows)]
 fn acquire_single_instance() -> Result<Option<isize>, error::AppError> {
-    use windows_sys::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
+    use windows_sys::Win32::Foundation::GetLastError;
     use windows_sys::Win32::System::Threading::CreateMutexW;
 
     // Local\ 而非 Global\：Global 命名空间需要 SeCreateGlobalPrivilege，
@@ -28,24 +28,66 @@ fn acquire_single_instance() -> Result<Option<isize>, error::AppError> {
     let name: Vec<u16> = "Local\\apple-music-rs-single-instance\0"
         .encode_utf16()
         .collect();
-    let handle = unsafe { CreateMutexW(std::ptr::null(), 0, name.as_ptr()) };
+
+    // 时序约束（实测）：CreateMutexW 与 GetLastError 之间不得插入任何 Win32 调用。
+    // 插入 eprintln! 后 last-error 从 183 (ERROR_ALREADY_EXISTS) 变成 6 (ERROR_INVALID_HANDLE)，
+    // 导致「已有实例」被误判成「拿到锁」，两个实例同时运行并抢同一个 data 目录。
+    // 因此下面两行必须紧邻，且 handle.is_null() 的判断不能插在中间。
+    let (handle, last_error) = unsafe {
+        let h = CreateMutexW(std::ptr::null(), 0, name.as_ptr());
+        (h, GetLastError())
+    };
     if handle.is_null() {
-        let code = unsafe { GetLastError() };
         return Err(error::AppError::SingleInstanceCreate(format!(
-            "CreateMutexW 失败，错误码 {code}"
+            "CreateMutexW 失败，错误码 {last_error}"
         )));
     }
-    let err = unsafe { GetLastError() };
-    if err == ERROR_ALREADY_EXISTS {
+    if is_already_running(last_error) {
         Ok(None)
     } else {
         Ok(Some(handle as isize))
     }
 }
 
+/// 判定 `GetLastError` 的返回值是否表示「已有实例」。
+///
+/// 抽成纯函数是为了可测：判定逻辑与 Win32 调用分离，测试不需要真的创建互斥体。
+/// 只认 183（`ERROR_ALREADY_EXISTS`），其余一律视为「拿到锁」——
+/// 这与 `CreateMutexW` 的语义一致：只有成功创建且对象已存在时才置 183。
+#[cfg(windows)]
+fn is_already_running(last_error: u32) -> bool {
+    use windows_sys::Win32::Foundation::ERROR_ALREADY_EXISTS;
+    last_error == ERROR_ALREADY_EXISTS
+}
+
 #[cfg(not(windows))]
 fn acquire_single_instance() -> Result<Option<isize>, error::AppError> {
     Ok(Some(0))
+}
+
+#[cfg(all(test, windows))]
+mod single_instance_tests {
+    use super::is_already_running;
+    use windows_sys::Win32::Foundation::ERROR_ALREADY_EXISTS;
+
+    /// 固化判定常量：183 = ERROR_ALREADY_EXISTS。
+    ///
+    /// 这条测试存在的意义不是「验证 Windows 常量」，而是防止有人把判定
+    /// 改成别的错误码（例如误用 ERROR_INVALID_HANDLE=6）。
+    /// 实测：CreateMutexW 与 GetLastError 之间插入任何 Win32 调用，
+    /// last-error 会从 183 变成 6，判定反转导致双开。
+    #[test]
+    fn already_exists_is_183() {
+        assert_eq!(ERROR_ALREADY_EXISTS, 183);
+    }
+
+    /// 判定函数只认 183，其余一律视为「拿到锁」。
+    #[test]
+    fn only_183_counts_as_already_running() {
+        assert!(is_already_running(183));
+        assert!(!is_already_running(6));
+        assert!(!is_already_running(0));
+    }
 }
 
 fn main() {
