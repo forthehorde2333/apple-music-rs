@@ -69,3 +69,70 @@ pub fn show(window: &tao::window::Window) {
     }
     window.set_focus();
 }
+
+/// 判断窗口位置是否已被移到屏幕外。
+///
+/// 纯函数，便于测试：`Offscreen` 模式把窗口停到 `OFFSCREEN_POS`，
+/// 任一轴越过阈值即视为隐藏。
+fn is_offscreen(pos: (i32, i32)) -> bool {
+    pos.0 <= OFFSCREEN_POS.0 || pos.1 <= OFFSCREEN_POS.1
+}
+
+/// 统一的「窗口是否处于隐藏态」判据。
+///
+/// 必须同时考虑两种隐藏形态：
+/// - `Invisible`：`set_visible(false)` 后 `is_visible()` 为 false
+/// - `Offscreen`：窗口仍 visible（WS_VISIBLE 未变），只是被移到屏幕外
+///
+/// 只用 `is_visible()` 判断会在 Offscreen 模式下恒为 true，导致托盘左键
+/// 永远走 hide 分支、用户点不回来。
+///
+/// 已知边界：`-32000` 是 Windows 上「移出屏幕」的经典取值，落在虚拟屏坐标
+/// 范围（约 ±32767）内，但与极端多显示器配置余量很薄——8 块 4K 屏横排时最左
+/// 可达 -26880，只剩约 5000px 余量。若将来支持任意多显示器，应改为判断窗口
+/// 是否与任一显示器相交（`MonitorFromWindow`），而不是硬编码阈值。
+pub fn is_hidden(window: &tao::window::Window) -> bool {
+    if !window.is_visible() {
+        return true;
+    }
+    match window.outer_position() {
+        Ok(p) => is_offscreen((p.x, p.y)),
+        Err(_) => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn offscreen_position_is_far_outside_virtual_screen() {
+        // Windows 虚拟屏坐标范围约 ±32767，-32000 在内侧但远在可视区外
+        assert!(OFFSCREEN_POS.0 < -10000);
+        assert!(OFFSCREEN_POS.1 < -10000);
+    }
+
+    #[test]
+    fn hide_mode_invisible_does_not_move_window() {
+        // Invisible 模式靠 set_visible(false)，不应依赖位置判断
+        assert_eq!(HIDE_MODE, HideMode::Invisible);
+    }
+
+    #[test]
+    fn is_offscreen_detects_classic_park_position() {
+        assert!(is_offscreen(OFFSCREEN_POS));
+    }
+
+    #[test]
+    fn is_offscreen_rejects_normal_position() {
+        assert!(!is_offscreen((100, 100)));
+        assert!(!is_offscreen((0, 0)));
+    }
+
+    #[test]
+    fn is_offscreen_triggers_on_single_axis() {
+        // 任一轴越过阈值即视为隐藏（show() 会把窗口放回 (100,100)）
+        assert!(is_offscreen((-32000, 100)));
+        assert!(is_offscreen((100, -32000)));
+    }
+}

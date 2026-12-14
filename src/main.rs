@@ -129,10 +129,12 @@ fn real_main() -> Result<(), error::AppError> {
                 app::TrayCmd::Show => app::show(&window),
                 app::TrayCmd::Hide => app::hide(&window),
                 app::TrayCmd::Toggle => {
-                    if window.is_visible() {
-                        app::hide(&window);
-                    } else {
+                    // 不能用 is_visible()：Offscreen 模式下窗口仍 visible，
+                    // 恒为 true 会让托盘左键永远走 hide 分支，用户点不回来。
+                    if app::is_hidden(&window) {
                         app::show(&window);
+                    } else {
+                        app::hide(&window);
                     }
                 }
                 app::TrayCmd::Reload => {
